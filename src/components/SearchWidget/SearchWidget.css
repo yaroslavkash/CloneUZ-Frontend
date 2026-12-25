@@ -1,0 +1,272 @@
+.search-widget {
+  box-sizing: border-box;
+  position: absolute;
+  z-index: 2;
+  left: 5.55vw;
+  right: 5.55vw;
+  bottom: -82px;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px 28px 20px;
+  background: #ffffff;
+  border: 1px solid #e4e4e1;
+  border-radius: 16px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.08);
+  text-align: left;
+}
+
+.search-widget *,
+.search-widget *::before,
+.search-widget *::after {
+  box-sizing: border-box;
+}
+
+.search-top {
+  display: flex;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.search-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #1d1d1d;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.search-fields {
+  display: grid;
+  grid-template-columns:
+    minmax(160px, 1.35fr)
+    32px
+    minmax(160px, 1.35fr)
+    minmax(165px, 1fr)
+    minmax(158px, 0.8fr)
+    auto;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.field {
+  min-width: 0;
+  min-height: 72px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #d1d0ce;
+  border-radius: 8px;
+  background: #fdfffc;
+  transition: border-color 0.18s ease;
+}
+
+.field:focus-within {
+  border-color: #1d1d1d;
+}
+
+.field-icon {
+  flex-shrink: 0;
+  color: #70706c;
+}
+
+.field-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.field-content label {
+  color: #70706c;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.field-content select,
+.field-content input {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #1d1d1d;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.field-content select {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.field-content input[type="date"] {
+  font-size: 15px;
+}
+
+.swap-button {
+  width: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #1d1d1d;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+.swap-button:hover {
+  background: #f5f5f2;
+}
+
+.search-button {
+  min-height: 72px;
+  padding: 0 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #f2ef1b;
+  color: #1d1d1d;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+.search-button:hover {
+  background: #e5e21a;
+}
+
+.search-bottom {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+}
+
+.popular-routes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #70706c;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+.popular-routes button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #70706c;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.popular-routes button:hover {
+  color: #1d1d1d;
+}
+
+/* Планшети */
+@media (max-width: 1100px) {
+  .search-widget {
+    left: 24px;
+    right: 24px;
+  }
+
+  .search-fields {
+    grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr);
+  }
+
+  .date-field {
+    grid-column: 1 / 2;
+  }
+
+  .search-passenger-field {
+    grid-column: 3 / 4;
+  }
+
+  .search-button {
+    grid-column: 1 / -1;
+    min-height: 56px;
+  }
+}
+
+/* Телефони */
+@media (max-width: 700px) {
+  .search-widget {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: 100%;
+    padding: 18px;
+    border-radius: 14px;
+  }
+
+  .search-title {
+    font-size: 16px;
+  }
+
+  .search-fields {
+    grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .date-field,
+  .search-passenger-field {
+    grid-column: 1 / -1;
+  }
+
+  .field {
+    min-height: 60px;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .field-icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  .field-content label {
+    font-size: 11px;
+  }
+
+  .field-content select,
+  .field-content input,
+  .field-content input[type="date"] {
+    font-size: 14px;
+  }
+
+  .swap-button {
+    width: 28px;
+  }
+
+  .search-button {
+    min-height: 52px;
+    font-size: 14px;
+  }
+
+  .popular-routes,
+  .popular-routes button {
+    font-size: 12px;
+  }
+}

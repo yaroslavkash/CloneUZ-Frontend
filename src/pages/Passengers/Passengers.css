@@ -1,0 +1,705 @@
+.passengers-page {
+  min-height: calc(100vh - 76px);
+  background: #ffffff;
+  color: #1d1d1d;
+  padding: 28px clamp(16px, 5.55vw, 80px) 32px;
+  box-sizing: border-box;
+}
+
+.passengers-page *,
+.passengers-page *::before,
+.passengers-page *::after {
+  box-sizing: border-box;
+}
+
+.passengers-shell {
+  width: min(1280px, 100%);
+  margin: 0 auto;
+}
+
+/* Верхній рядок: хлібні крихти та степер */
+.passengers-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.passengers-breadcrumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #70706c;
+  flex-wrap: wrap;
+}
+
+.passengers-breadcrumbs a {
+  color: #70706c;
+  text-decoration: none;
+}
+
+.passengers-breadcrumbs a:hover {
+  color: #1d1d1d;
+}
+
+.passengers-breadcrumbs span {
+  color: #1d1d1d;
+  font-weight: 500;
+}
+
+.passengers-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.6vw, 40px);
+  flex-wrap: wrap;
+}
+
+.passengers-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  color: #70706c;
+  white-space: nowrap;
+}
+
+.passengers-step__circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ecece9;
+  color: #1d1d1d;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.passengers-step--done .passengers-step__circle,
+.passengers-step--active .passengers-step__circle {
+  background: #e9f21f;
+}
+
+.passengers-step--done .passengers-step__label,
+.passengers-step--active .passengers-step__label {
+  color: #1d1d1d;
+  font-weight: 700;
+}
+
+/* Заголовок */
+.passengers-heading {
+  margin-bottom: 26px;
+}
+
+.passengers-heading h1 {
+  margin: 0 0 10px;
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+  color: #1d1d1d;
+}
+
+.passengers-heading p {
+  margin: 0;
+  font-size: 14px;
+  color: #555551;
+}
+
+/* Смужка рейсу */
+.trip-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 28px;
+  flex-wrap: wrap;
+  padding: 20px 26px;
+  margin-bottom: 28px;
+  border-radius: 10px;
+  background: #f3f3f1;
+}
+
+.trip-strip__route {
+  font-size: 18px;
+  font-weight: 800;
+  color: #1d1d1d;
+  white-space: nowrap;
+}
+
+.trip-strip__meta {
+  font-size: 14px;
+  font-weight: 700;
+  color: #2b2b28;
+}
+
+.trip-strip__edit {
+  font-size: 12px;
+  font-weight: 700;
+  color: #1d1d1d;
+  text-decoration: none;
+  margin-left: auto;
+}
+
+.trip-strip__edit:hover {
+  text-decoration: underline;
+}
+
+/* Двоколонковий макет */
+.passengers-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  gap: 28px;
+  align-items: start;
+}
+
+.passengers-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* Лавандовий банер авторизації */
+.login-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 26px;
+  border-radius: 10px;
+  background: #c8ccff;
+  color: #1d1d1d;
+}
+
+.login-prompt__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.login-prompt__text strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.login-prompt__text span {
+  font-size: 12px;
+  color: #2e2e38;
+}
+
+.login-prompt__link {
+  padding: 8px 14px;
+  border-radius: 8px;
+  color: #1d1d1d;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.16s ease;
+}
+
+.login-prompt__link:hover {
+  background: rgba(29, 29, 29, 0.08);
+}
+
+/* Картки форм */
+.passenger-card {
+  padding: 28px 30px;
+  border: 1px solid #dcdcd8;
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.passenger-card__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.passenger-card__header h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #1d1d1d;
+}
+
+.passenger-card__note {
+  font-size: 12px;
+  color: #70706c;
+}
+
+.passenger-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 20px;
+}
+
+.passenger-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.passenger-field label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #70706c;
+}
+
+.passenger-field input,
+.passenger-field select {
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+  padding: 0 16px;
+  border: 1px solid #d4d4cf;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1d1d1d;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  outline: none;
+  transition: border-color 0.16s ease;
+}
+
+.passenger-field input::placeholder {
+  color: #9b9b96;
+  font-weight: 500;
+}
+
+.passenger-field input:focus,
+.passenger-field select:focus {
+  border-color: #1d1d1d;
+}
+
+.passenger-field input.passenger-input--error {
+  border-color: #b91c1c;
+}
+
+.passenger-field__hint {
+  font-size: 11px;
+  color: #70706c;
+  line-height: 1.35;
+}
+
+.passenger-field__error {
+  font-size: 11px;
+  font-weight: 600;
+  color: #b91c1c;
+  line-height: 1.35;
+}
+
+.passenger-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.passenger-select-wrap select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 42px;
+  cursor: pointer;
+}
+
+.passenger-select-icon {
+  position: absolute;
+  right: 14px;
+  color: #1d1d1d;
+  pointer-events: none;
+}
+
+/* Жовтий чекбокс */
+.passenger-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1d1d1d;
+  cursor: pointer;
+  user-select: none;
+}
+
+.passenger-checkbox input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.passenger-checkbox__box {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1.5px solid #c9c9c4;
+  background: #ffffff;
+  color: #1d1d1d;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.passenger-checkbox input:checked + .passenger-checkbox__box {
+  background: #f2ef1b;
+  border-color: #f2ef1b;
+}
+
+.passenger-checkbox input:focus-visible + .passenger-checkbox__box {
+  outline: 2px solid #1d1d1d;
+  outline-offset: 2px;
+}
+
+/* Блок пільг */
+.benefit-bar {
+  padding: 18px 26px;
+  border-radius: 10px;
+  background: #f3f3f1;
+}
+
+.benefit-bar__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.benefit-bar__row strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1d1d1d;
+}
+
+.benefit-bar__selected {
+  font-weight: 500;
+  color: #555551;
+}
+
+.benefit-bar__btn {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #1d1d1d;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.benefit-bar__btn:hover {
+  background: rgba(29, 29, 29, 0.06);
+}
+
+.benefit-bar__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e2dd;
+}
+
+.benefit-chip {
+  padding: 8px 14px;
+  border: 1px solid #d4d4cf;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1d1d1d;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.benefit-chip--active {
+  background: #f2ef1b;
+  border-color: #f2ef1b;
+}
+
+/* Контакти */
+.passenger-contact-hint {
+  margin: 18px 0 0;
+  font-size: 12px;
+  color: #70706c;
+}
+
+/* Права колонка: Ваше замовлення */
+.order-summary {
+  position: sticky;
+  top: 24px;
+  padding: 28px 26px;
+  border: 1px solid #dcdcd8;
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.order-summary h2 {
+  margin: 0 0 22px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #1d1d1d;
+}
+
+.order-summary__route {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.order-summary__route strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1d1d1d;
+}
+
+.order-summary__route span {
+  font-size: 13px;
+  color: #70706c;
+}
+
+.order-summary__divider {
+  height: 1px;
+  background: #ecece8;
+  margin: 22px 0;
+}
+
+.order-summary__details {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.order-summary__details > div {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  font-size: 13px;
+}
+
+.order-summary__details dt {
+  color: #70706c;
+  font-weight: 500;
+}
+
+.order-summary__details dd {
+  margin: 0;
+  color: #1d1d1d;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.order-summary__prices {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.order-summary__prices li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1d1d1d;
+}
+
+.order-summary__included {
+  font-size: 12px;
+  font-weight: 500;
+  color: #555551;
+}
+
+.order-summary__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.order-summary__total span {
+  font-size: 18px;
+  font-weight: 800;
+  color: #1d1d1d;
+}
+
+.order-summary__total strong {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #1d1d1d;
+}
+
+.order-summary__submit {
+  width: 100%;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: #f2ef1b;
+  color: #1d1d1d;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+.order-summary__submit:hover {
+  background: #e5e21a;
+}
+
+.order-summary__footnote {
+  margin: 12px 0 0;
+  font-size: 11px;
+  color: #70706c;
+}
+
+/* Нижній блок допомоги */
+.help-strip {
+  margin-top: 28px;
+  padding: 20px 26px;
+  border-radius: 10px;
+  background: #f3f3f1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.help-strip__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.help-strip__text strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1d1d1d;
+}
+
+.help-strip__text span {
+  font-size: 12px;
+  color: #70706c;
+}
+
+.help-strip__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 220px;
+  height: 48px;
+  padding: 0 22px;
+  border: 1px solid #e4e4e0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1d1d1d;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.help-strip__btn:hover {
+  background: #fafaf8;
+  border-color: #c8c8c2;
+}
+
+/* Адаптив: планшети */
+@media (max-width: 960px) {
+  .passengers-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .order-summary {
+    position: static;
+  }
+
+  .trip-strip__edit {
+    margin-left: 0;
+  }
+}
+
+/* Адаптив: телефони */
+@media (max-width: 640px) {
+  .passengers-page {
+    padding: 18px 14px 28px;
+  }
+
+  .passengers-topbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .passengers-steps {
+    gap: 10px 14px;
+  }
+
+  .passengers-step__circle {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+
+  .trip-strip {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 16px 18px;
+  }
+
+  .login-prompt {
+    padding: 16px 18px;
+  }
+
+  .passenger-card,
+  .order-summary {
+    padding: 20px 18px;
+  }
+
+  .passenger-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .help-strip {
+    padding: 18px;
+  }
+
+  .help-strip__btn {
+    width: 100%;
+    min-width: 0;
+  }
+}

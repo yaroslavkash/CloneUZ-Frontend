@@ -1,0 +1,489 @@
+.auth-page {
+  min-height: 100vh;
+  padding: 20px;
+  background: #ffffff;
+  color: #1d1d1d;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  box-sizing: border-box;
+}
+
+.auth-container {
+  width: min(1240px, 100%);
+  min-height: calc(100vh - 40px);
+  display: grid;
+  grid-template-columns: minmax(380px, 46%) minmax(0, 1fr);
+  gap: 32px;
+}
+
+/* Ліва темна панель */
+.auth-brand-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 36px 40px;
+  border-radius: 20px;
+  background: #1d1d1d;
+  color: #ffffff;
+}
+
+.auth-logo {
+  display: inline-block;
+  margin-bottom: 44px;
+}
+
+.auth-logo-img {
+  width: 120px;
+  height: 26px;
+  object-fit: contain;
+  display: block;
+}
+
+.auth-eyebrow {
+  display: block;
+  margin-bottom: 14px;
+  color: #f2ef1b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.auth-brand-panel h1 {
+  margin: 0 0 18px;
+  font-size: clamp(30px, 3vw, 42px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.auth-brand-desc {
+  margin: 0 0 32px;
+  max-width: 340px;
+  color: #b5b5b0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* Лавандова картка */
+.auth-promo-card {
+  display: block;
+  margin-bottom: 32px;
+  padding: 22px 24px;
+  border-radius: 16px;
+  background: #c8ccff;
+  color: #1d1d1d;
+  text-decoration: none;
+  transition: transform 0.18s ease;
+}
+
+.auth-promo-card:hover {
+  transform: translateY(-2px);
+}
+
+.auth-promo-label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #3a3a4a;
+}
+
+.auth-promo-route {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+
+.auth-promo-meta {
+  font-size: 13px;
+  font-weight: 600;
+  color: #2f2f38;
+}
+
+.auth-promo-divider {
+  margin: 18px 0 14px;
+  border-top: 1px dashed rgba(29, 29, 29, 0.35);
+}
+
+.auth-promo-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.auth-promo-footer svg {
+  color: #1d1d1d;
+}
+
+/* Список переваг */
+.auth-features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-features li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: #e4e4e0;
+}
+
+.auth-features svg {
+  flex-shrink: 0;
+  color: #f2ef1b;
+}
+
+.auth-brand-footnote {
+  margin: 32px 0 0;
+  font-size: 11px;
+  color: #8a8a86;
+}
+
+/* Права панель із формою */
+.auth-form-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+}
+
+.auth-form-wrapper {
+  width: 100%;
+  max-width: 440px;
+}
+
+/* Розкладка для сторінки відновлення пароля */
+.auth-form-wrapper--spaced {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px 0 8px;
+  box-sizing: border-box;
+}
+
+.auth-form-content {
+  margin: auto 0;
+  padding: 20px 0;
+}
+
+.auth-security-note {
+  margin: 28px 0 0;
+  font-size: 12px;
+  color: #70706c;
+}
+
+.auth-success-box {
+  padding: 20px;
+  border: 1px solid #dcdcd8;
+  border-radius: 12px;
+  background: #f8f8f5;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-success-box strong {
+  font-size: 15px;
+  color: #1d1d1d;
+}
+
+.auth-success-box p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #555551;
+  word-break: break-word;
+}
+
+.auth-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 28px;
+  color: #70706c;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.auth-back-link:hover {
+  color: #1d1d1d;
+}
+
+.auth-heading {
+  margin-bottom: 28px;
+}
+
+.auth-heading h2 {
+  margin: 0 0 12px;
+  font-size: clamp(28px, 2.6vw, 36px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+  color: #1d1d1d;
+}
+
+.auth-heading p {
+  margin: 0;
+  color: #70706c;
+  font-size: 14px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.auth-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.auth-field label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1d1d1d;
+}
+
+.auth-field input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid #dcdcd8;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1d1d1d;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.18s ease;
+}
+
+.auth-field input:focus {
+  border-color: #1d1d1d;
+}
+
+.auth-field input::placeholder {
+  color: #9e9e99;
+}
+
+.auth-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.auth-password-wrap input {
+  padding-right: 44px;
+}
+
+.auth-eye-btn {
+  position: absolute;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: #70706c;
+  cursor: pointer;
+}
+
+.auth-eye-btn:hover {
+  color: #1d1d1d;
+}
+
+.auth-hint {
+  font-size: 12px;
+  color: #8a8a86;
+}
+
+.auth-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #4a4a46;
+  cursor: pointer;
+}
+
+.auth-checkbox input {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: #f2ef1b;
+  cursor: pointer;
+}
+
+/* Рядок «Запам’ятати мене» + «Забули пароль?» */
+.auth-options-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -2px;
+}
+
+.auth-checkbox--inline {
+  align-items: center;
+  margin-top: 0;
+  color: #1d1d1d;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.auth-checkbox--inline input {
+  margin-top: 0;
+}
+
+.auth-forgot-link {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1d1d1d;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.auth-forgot-link:hover {
+  text-decoration: underline;
+}
+
+.auth-divider {
+  text-align: center;
+  font-size: 12px;
+  color: #70706c;
+  margin: 2px 0;
+}
+
+.auth-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.auth-submit-btn {
+  height: 50px;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: #f2ef1b;
+  color: #1d1d1d;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+.auth-submit-btn:hover {
+  background: #e5e21a;
+}
+
+.auth-google-btn {
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #dcdcd8;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1d1d1d;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.auth-google-btn:hover {
+  background: #f7f7f5;
+  border-color: #bdbdb8;
+}
+
+.auth-switch {
+  margin-top: 26px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #70706c;
+}
+
+.auth-switch a {
+  color: #1d1d1d;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}
+
+/* Адаптив */
+@media (max-width: 960px) {
+  .auth-container {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .auth-brand-panel {
+    padding: 28px 24px;
+  }
+
+  .auth-logo {
+    margin-bottom: 24px;
+  }
+}
+
+@media (max-width: 520px) {
+  .auth-page {
+    padding: 12px;
+  }
+
+  .auth-row {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-promo-card,
+  .auth-features,
+  .auth-brand-footnote {
+    display: none;
+  }
+
+  .auth-brand-desc {
+    margin-bottom: 0;
+  }
+}

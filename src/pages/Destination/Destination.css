@@ -1,0 +1,666 @@
+.dest-page {
+  background: #ffffff;
+  color: #1d1d1d;
+  overflow-x: hidden;
+}
+
+.dest-page *,
+.dest-page *::before,
+.dest-page *::after {
+  box-sizing: border-box;
+}
+
+.dest-shell {
+  width: min(1320px, calc(100% - 80px));
+  margin: 0 auto;
+}
+
+/* Мітка з жовтою рискою */
+.dest-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.05em;
+  color: #70706c;
+}
+
+.dest-eyebrow span {
+  width: 22px;
+  height: 2.5px;
+  flex: 0 0 22px;
+  border-radius: 2px;
+  background: #f2ef1b;
+}
+
+.dest-eyebrow--light {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Кнопка та текстові посилання */
+.dest-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 8px;
+  background: #f2ef1b;
+  color: #1d1d1d;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.dest-primary-btn:hover {
+  background: #e5e21a;
+  transform: translateY(-1px);
+}
+
+.dest-inline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #1d1d1d;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: opacity 0.16s ease, gap 0.16s ease;
+}
+
+.dest-inline-link:hover {
+  opacity: 0.7;
+  gap: 11px;
+}
+
+/* Hero */
+.dest-hero {
+  min-height: 470px;
+  padding: 28px 0 60px;
+  display: flex;
+  align-items: stretch;
+  background-color: #1d1d1d;
+  background-size: cover;
+  background-position: center;
+  color: #ffffff;
+}
+
+.dest-hero__inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.dest-breadcrumbs {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 52px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.dest-breadcrumbs a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.dest-breadcrumbs a:hover {
+  color: #ffffff;
+}
+
+.dest-breadcrumbs span[aria-current="page"] {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.dest-hero h1 {
+  max-width: 640px;
+  margin: 0 0 18px;
+  white-space: pre-line;
+  font-size: clamp(36px, 4.4vw, 60px);
+  line-height: 1.03;
+  letter-spacing: -0.025em;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.dest-hero p {
+  max-width: 470px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* Ваш маршрут */
+.dest-route-section {
+  padding: 64px 0 56px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.82fr);
+  gap: 48px;
+  align-items: end;
+}
+
+.dest-route-copy h2 {
+  margin: 0 0 18px;
+  font-size: clamp(28px, 2.7vw, 38px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+  color: #1d1d1d;
+}
+
+.dest-route-desc {
+  max-width: 620px;
+  margin: 0 0 26px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #555551;
+}
+
+.dest-station {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 620px;
+  margin-bottom: 24px;
+}
+
+.dest-station svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #1d1d1d;
+}
+
+.dest-station strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1d1d1d;
+}
+
+.dest-station p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #70706c;
+}
+
+.dest-route-card {
+  padding: 26px 28px;
+  border: 1px solid #e4e4e1;
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.dest-route-card__cities {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 20px;
+  font-weight: 800;
+  color: #1d1d1d;
+}
+
+.dest-route-card__cities svg {
+  color: #555551;
+  flex-shrink: 0;
+}
+
+.dest-route-card__divider {
+  height: 1px;
+  background: #efefec;
+  margin: 18px 0;
+}
+
+.dest-route-card__duration {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: #70706c;
+}
+
+.dest-route-card__duration strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: #1d1d1d;
+  white-space: nowrap;
+}
+
+.dest-route-card__note {
+  margin: 0 0 22px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #70706c;
+}
+
+/* Картки вражень */
+.dest-experiences {
+  padding: 16px 0 64px;
+}
+
+.dest-section-head {
+  margin-bottom: 28px;
+}
+
+.dest-section-head h2 {
+  margin: 0 0 10px;
+  font-size: clamp(28px, 2.8vw, 38px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+}
+
+.dest-section-head p {
+  margin: 0;
+  font-size: 15px;
+  color: #70706c;
+}
+
+.dest-exp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.dest-exp-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e4e4e1;
+  border-radius: 16px;
+  background: #ffffff;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.dest-exp-card:hover {
+  border-color: #cfcfca;
+  transform: translateY(-2px);
+}
+
+.dest-exp-card__media {
+  height: 230px;
+  background: #e9e9e5;
+  overflow: hidden;
+}
+
+.dest-exp-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dest-exp-card__body {
+  padding: 20px 22px 24px;
+}
+
+.dest-exp-card__tag {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #70706c;
+}
+
+.dest-exp-card h3 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #1d1d1d;
+}
+
+.dest-exp-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #70706c;
+}
+
+/* Сіра смужка порад */
+.dest-tips-band {
+  padding: 52px 0;
+  background: #f5f5f3;
+}
+
+.dest-tips-title {
+  margin: 0 0 32px;
+  font-size: clamp(28px, 2.7vw, 38px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+}
+
+.dest-tips-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.dest-tip-item__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.dest-tip-item__head svg {
+  flex-shrink: 0;
+  color: #1d1d1d;
+}
+
+.dest-tip-item h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #1d1d1d;
+}
+
+.dest-tip-item p {
+  margin: 0;
+  padding-left: 30px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #70706c;
+}
+
+/* Часті питання */
+.dest-info {
+  padding: 64px 0 48px;
+}
+
+.dest-info-title {
+  margin: 0 0 28px;
+  font-size: clamp(28px, 2.7vw, 38px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+}
+
+.dest-info-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(290px, 0.78fr);
+  gap: 44px;
+  align-items: start;
+}
+
+.dest-faq-item {
+  border-bottom: 1px solid #e4e4e1;
+}
+
+.dest-faq-btn {
+  width: 100%;
+  min-height: 62px;
+  padding: 14px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  border: 0;
+  background: transparent;
+  color: #1d1d1d;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dest-faq-chevron {
+  flex-shrink: 0;
+  color: #555551;
+  transition: transform 0.2s ease;
+}
+
+.dest-faq-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.dest-faq-answer {
+  margin: 0;
+  padding: 0 28px 18px 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #70706c;
+}
+
+.dest-faq-more {
+  margin-top: 22px;
+}
+
+.dest-side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dest-notice-card,
+.dest-support-card {
+  padding: 24px 26px;
+  border: 1px solid #e4e4e1;
+  border-radius: 16px;
+  background: #f5f5f3;
+}
+
+.dest-notice-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #555551;
+}
+
+.dest-notice-label i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #1d1d1d;
+}
+
+.dest-notice-card h3,
+.dest-support-card h3 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 800;
+  color: #1d1d1d;
+}
+
+.dest-notice-card p,
+.dest-support-card p {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #70706c;
+}
+
+.dest-notice-card p:last-child {
+  margin-bottom: 0;
+}
+
+.dest-support-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.dest-support-card__head h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.dest-support-card p {
+  margin-bottom: 14px;
+}
+
+/* Нижній темний банер */
+.dest-cta-wrap {
+  padding: 12px 0 72px;
+}
+
+.dest-cta {
+  padding: 44px 52px;
+  border-radius: 18px;
+  background: #1d1d1d;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  flex-wrap: wrap;
+}
+
+.dest-cta__copy {
+  max-width: 560px;
+}
+
+.dest-cta__eyebrow {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #f2ef1b;
+}
+
+.dest-cta h2 {
+  margin: 0 0 14px;
+  font-size: clamp(28px, 3vw, 42px);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.dest-cta p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.dest-cta__action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.dest-cta__btn {
+  min-width: 210px;
+  min-height: 50px;
+}
+
+.dest-cta__route {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* Планшети */
+@media (max-width: 1024px) {
+  .dest-shell {
+    width: calc(100% - 48px);
+  }
+
+  .dest-route-section,
+  .dest-info-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .dest-exp-grid,
+  .dest-tips-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dest-cta {
+    padding: 36px 32px;
+  }
+}
+
+/* Телефони */
+@media (max-width: 680px) {
+  .dest-shell {
+    width: calc(100% - 32px);
+  }
+
+  .dest-hero {
+    min-height: 0;
+    padding: 20px 0 40px;
+  }
+
+  .dest-breadcrumbs {
+    margin-bottom: 32px;
+  }
+
+  .dest-route-section {
+    padding: 40px 0;
+  }
+
+  .dest-route-card {
+    padding: 22px 20px;
+  }
+
+  .dest-experiences {
+    padding: 8px 0 44px;
+  }
+
+  .dest-exp-grid,
+  .dest-tips-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .dest-exp-card__media {
+    height: 200px;
+  }
+
+  .dest-tips-band {
+    padding: 38px 0;
+  }
+
+  .dest-tip-item p {
+    padding-left: 0;
+  }
+
+  .dest-info {
+    padding: 44px 0 36px;
+  }
+
+  .dest-cta-wrap {
+    padding: 8px 0 48px;
+  }
+
+  .dest-cta {
+    padding: 28px 20px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dest-cta__action,
+  .dest-cta__btn,
+  .dest-route-card .dest-primary-btn {
+    width: 100%;
+  }
+}

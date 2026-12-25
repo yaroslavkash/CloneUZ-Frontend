@@ -1,0 +1,204 @@
+
+.flow-page {
+  width: min(1080px, calc(100% - 40px));
+  min-height: 65vh;
+  margin: 0 auto;
+  padding: 38px 0 76px;
+}
+
+.flow-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #555;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.flow-heading {
+  margin: 28px 0;
+}
+
+.flow-heading > span {
+  color: #777;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+
+.flow-heading h1 {
+  margin-top: 8px;
+  font-size: clamp(30px, 4vw, 42px);
+}
+
+.flow-heading p {
+  margin-top: 9px;
+  color: #777;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.flow-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, .8fr);
+  align-items: start;
+  gap: 22px;
+}
+
+.flow-summary,
+.passenger-form,
+.order-confirmation {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #e1e1dc;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.flow-summary {
+  position: sticky;
+  top: 20px;
+}
+
+.flow-summary h2 {
+  margin-bottom: 14px;
+  font-size: 18px;
+}
+
+.flow-summary > p {
+  margin-bottom: 22px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.summary-line,
+.summary-total {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #ededeb;
+  font-size: 13px;
+}
+
+.summary-line span,
+.summary-total span {
+  color: #777;
+}
+
+.summary-line strong {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.summary-total {
+  margin-top: 8px;
+  padding-top: 18px;
+  border-bottom: 0;
+  font-size: 15px;
+}
+
+.summary-total strong {
+  font-size: 22px;
+}
+
+.flow-primary {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 8px;
+  background: #f2ef1b;
+  color: #171717;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.flow-summary small {
+  display: block;
+  margin-top: 12px;
+  color: #888;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.passenger-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.passenger-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #444;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.passenger-form input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 13px;
+  border: 1px solid #dcdcd6;
+  border-radius: 8px;
+  background: #fff;
+  color: #1d1d1d;
+  font-size: 14px;
+}
+
+.form-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.order-confirmation > svg {
+  color: #25834c;
+}
+
+.order-confirmation h2 {
+  margin: 14px 0 8px;
+  font-size: 21px;
+}
+
+.order-confirmation > p {
+  margin-bottom: 20px;
+  color: #777;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@media (max-width: 760px) {
+  .flow-page {
+    width: calc(100% - 32px);
+    padding: 28px 0 50px;
+  }
+
+  .flow-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .flow-summary {
+    position: static;
+  }
+
+  .flow-summary,
+  .passenger-form,
+  .order-confirmation {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 420px) {
+  .form-two {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,370 @@
+.about-page {
+  background: #ffffff;
+  color: #1d1d1d;
+  padding: 36px clamp(16px, 5.55vw, 80px) 72px;
+  box-sizing: border-box;
+}
+
+.about-page *,
+.about-page *::before,
+.about-page *::after {
+  box-sizing: border-box;
+}
+
+.about-shell {
+  width: min(1280px, 100%);
+  margin: 0 auto;
+}
+
+/* Хлібні крихти */
+.about-breadcrumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 30px;
+  font-size: 13px;
+  color: #70706c;
+  flex-wrap: wrap;
+}
+
+.about-breadcrumbs a {
+  color: #70706c;
+  text-decoration: none;
+}
+
+.about-breadcrumbs a:hover {
+  color: #1d1d1d;
+}
+
+.about-breadcrumbs span {
+  color: #1d1d1d;
+  font-weight: 700;
+}
+
+/* Вступ */
+.about-hero {
+  margin-bottom: 52px;
+}
+
+.about-eyebrow {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #1d1d1d;
+}
+
+.about-hero h1 {
+  margin: 0 0 18px;
+  font-size: clamp(34px, 4vw, 54px);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  font-weight: 800;
+  color: #1d1d1d;
+}
+
+.about-hero p {
+  margin: 0;
+  max-width: 720px;
+  font-size: clamp(16px, 1.35vw, 19px);
+  line-height: 1.5;
+  color: #70706c;
+}
+
+/* Хто ми */
+.about-story {
+  max-width: 680px;
+  margin-bottom: 64px;
+}
+
+.about-story h2 {
+  margin: 0 0 18px;
+  font-size: clamp(22px, 2vw, 26px);
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #1d1d1d;
+}
+
+.about-story p {
+  margin: 0 0 18px;
+  font-size: clamp(15px, 1.2vw, 17px);
+  line-height: 1.55;
+  color: #70706c;
+}
+
+.about-story p:last-child {
+  margin-bottom: 0;
+}
+
+/* Як ми працюємо */
+.about-values {
+  margin-bottom: 42px;
+}
+
+.about-values__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.about-values__header h2 {
+  margin: 0;
+  font-size: clamp(24px, 2.2vw, 30px);
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #1d1d1d;
+}
+
+.about-values__header span {
+  font-size: 13px;
+  font-weight: 700;
+  color: #70706c;
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.about-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 290px;
+  padding: 26px 24px 22px;
+  border: 1px solid #e2e2de;
+  border-radius: 16px;
+  background: #ffffff;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.about-card:hover {
+  border-color: #c8c8c2;
+  transform: translateY(-2px);
+}
+
+.about-card__icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 34px;
+  border-radius: 12px;
+  background: #c8ccff;
+  color: #1d1d1d;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.about-card h3 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #1d1d1d;
+}
+
+.about-card p {
+  margin: 0 0 28px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #70706c;
+}
+
+.about-card__link {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #1d1d1d;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.about-card__link svg {
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.about-card__link:hover svg {
+  transform: translateX(3px);
+}
+
+/* Блок допомоги */
+.about-help {
+  padding: 26px 30px;
+  border-radius: 14px;
+  background: #f3f3f1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 32px;
+  flex-wrap: wrap;
+}
+
+.about-help__left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.about-help__icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: #c8ccff;
+  color: #1d1d1d;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.about-help__text h2 {
+  margin: 0 0 6px;
+  font-size: clamp(18px, 1.5vw, 22px);
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #1d1d1d;
+}
+
+.about-help__text p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #70706c;
+}
+
+.about-help__right {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.about-help__phone {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.about-help__phone a {
+  font-size: 20px;
+  font-weight: 800;
+  color: #1d1d1d;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.about-help__phone a:hover {
+  text-decoration: underline;
+}
+
+.about-help__phone span {
+  font-size: 13px;
+  font-weight: 700;
+  color: #70706c;
+}
+
+.about-help__btn {
+  height: 50px;
+  padding: 0 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 1px solid #d4d4cf;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1d1d1d;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.about-help__btn:hover {
+  background: #fafaf8;
+  border-color: #bcbcb6;
+}
+
+/* Адаптив: планшети */
+@media (max-width: 1100px) {
+  .about-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .about-card {
+    min-height: 240px;
+  }
+}
+
+/* Адаптив: телефони */
+@media (max-width: 640px) {
+  .about-page {
+    padding: 24px 14px 48px;
+  }
+
+  .about-breadcrumbs {
+    margin-bottom: 22px;
+  }
+
+  .about-hero {
+    margin-bottom: 36px;
+  }
+
+  .about-story {
+    margin-bottom: 44px;
+  }
+
+  .about-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .about-card {
+    min-height: auto;
+    padding: 22px 20px;
+  }
+
+  .about-card__icon {
+    margin-bottom: 20px;
+  }
+
+  .about-help {
+    padding: 20px 18px;
+    gap: 18px;
+  }
+
+  .about-help__left {
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .about-help__icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .about-help__right {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .about-help__btn {
+    width: 100%;
+  }
+}

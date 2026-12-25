@@ -1,0 +1,61 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+/*
+  Коли покладеш файли Mariupol у папку public/fonts/, розкоментуй цей блок
+  і підправ назви файлів під свої (для .ttf заміни format("woff2") на format("truetype")):
+
+@font-face {
+  font-family: "Mariupol";
+  src: url("/fonts/Mariupol-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Mariupol";
+  src: url("/fonts/Mariupol-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Mariupol";
+  src: url("/fonts/Mariupol-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+*/
+
+:root {
+  font-family: "Mariupol", "Inter", Arial, sans-serif;
+  color: #1d1d1d;
+  background: #ffffff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+html, body, #root { width: 100%; min-height: 100%; margin: 0; }
+body { min-width: 320px; min-height: 100vh; overflow-x: hidden; background: #ffffff; }
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+a { color: inherit; }
+img { max-width: 100%; }
+:focus-visible { outline: 3px solid rgba(20, 85, 163, .45); outline-offset: 3px; }
+
+/* Global responsive safeguards */
+#root { overflow-x: clip; }
+button, input, select, textarea { max-width: 100%; }
+input, select, textarea { min-width: 0; }
+@media (max-width: 360px) {
+  body { min-width: 320px; }
+}
