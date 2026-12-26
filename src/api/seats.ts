@@ -1,4 +1,3 @@
-
 import api from "./axios";
 
 export interface Seat {
@@ -28,6 +27,14 @@ export interface HoldResponse {
     expiresAt: string;
 }
 
+export interface ProcessPaymentRequest {
+    tripId: string;
+    wagonNumber: number;
+    seats: number[];
+    amount: number;
+    cardNumber: string;
+}
+
 export const getSeatMap = async (
     tripId: string,
     wagonNumber: number
@@ -35,6 +42,20 @@ export const getSeatMap = async (
     const response = await api.get(
         `/api/trips/${tripId}/wagons/${wagonNumber}/seat-map`
     );
+
+    return response.data;
+};
+
+export const getRouteSeatMap = async (
+    tripIds: string[]
+): Promise<SeatMap[]> => {
+    const params = new URLSearchParams();
+
+    tripIds.forEach((id) => {
+        params.append("tripIds", id);
+    });
+
+    const response = await api.get(`/api/trips/seat-map`, { params });
 
     return response.data;
 };
@@ -51,7 +72,6 @@ export const holdSeats = async (
 
     return response.data;
 };
-
 
 export const releaseSeats = async (
     tripId: string,
@@ -70,3 +90,10 @@ export const releaseSeats = async (
     );
 };
 
+export const processPayment = async (
+    payload: ProcessPaymentRequest
+): Promise<unknown> => {
+    const response = await api.post(`/api/payment/process`, payload);
+
+    return response.data;
+};

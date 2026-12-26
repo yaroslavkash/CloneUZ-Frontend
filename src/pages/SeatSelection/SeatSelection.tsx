@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Header from "../../components/Header/Header";
@@ -69,24 +68,49 @@ const getTypeLabel = (type: WagonType) => {
   }
 };
 
+const seatKey = (wagonNumber: number, seatNumber: number) =>
+  `${wagonNumber}-${seatNumber}`;
+
+const groupSeatsByWagon = (seats: SelectedSeat[]) =>
+  seats.reduce<Record<number, number[]>>((groups, seat) => {
+    if (!groups[seat.wagonNumber]) {
+      groups[seat.wagonNumber] = [];
+    }
+    groups[seat.wagonNumber].push(seat.seatNumber);
+    return groups;
+  }, {});
+
+const extractMyHeldSeats = (maps: SeatMap[]): SelectedSeat[] => {
+  const held: SelectedSeat[] = [];
+  maps.forEach((wagon) => {
+    wagon.seats.forEach((seat) => {
+      if (seat.status === "Reserved" && seat.isMine) {
+        held.push({
+          wagonNumber: wagon.wagonNumber,
+          seatNumber: seat.number,
+        });
+      }
+    });
+  });
+  return held;
+};
+
 function SeatSelection() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
 
   const route =
-    routes.find(
-      item => String(item.id) === params.get("routeId")
-    ) ?? routes[0];
-
-
+    routes.find((item) => String(item.id) === params.get("routeId")) ??
+    routes[0];
 
   const [seatMaps, setSeatMaps] = useState<SeatMap[]>([]);
-  const [activeType, setActiveType] =
-    useState<WagonType>("Compartment");
+  const [activeType, setActiveType] = useState<WagonType>("Compartment");
 
   const [selectedSeats, setSelectedSeats] = useState<SelectedSeat[]>([]);
+  const [heldSeats, setHeldSeats] = useState<SelectedSeat[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [releasingAll, setReleasingAll] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -97,7 +121,7 @@ function SeatSelection() {
       setError("");
 
       const results = await Promise.allSettled(
-        wagonNumbers.map(number => getSeatMap(TRIP_ID, number))
+        wagonNumbers.map((number) => getSeatMap(TRIP_ID, number))
       );
 
       if (cancelled) return;
@@ -107,17 +131,30 @@ function SeatSelection() {
           (result): result is PromiseFulfilledResult<SeatMap> =>
             result.status === "fulfilled"
         )
-        .map(result => result.value);
+        .map((result) => result.value);
 
       setSeatMaps(loadedMaps);
 
       if (loadedMaps.length === 0) {
-        setError(
-          "Не вдалося завантажити вагони. Перевір підключення"
-        );
+        setError("Не вдалося завантажити вагони. Перевір підключення");
       } else {
-        const firstType = loadedMaps[0].wagonType;
-        setActiveType(firstType);
+        const myHeld = extractMyHeldSeats(loadedMaps);
+        setHeldSeats(myHeld);
+        setSelectedSeats(myHeld);
+
+        // Якщо є вже заброньовані місця, відкриваємо тип вагона першого з них
+        if (myHeld.length > 0) {
+          const heldWagon = loadedMaps.find(
+            (w) => w.wagonNumber === myHeld[0].wagonNumber
+          );
+          if (heldWagon) {
+            setActiveType(heldWagon.wagonType);
+          } else {
+            setActiveType(loadedMaps[0].wagonType);
+          }
+        } else {
+          setActiveType(loadedMaps[0].wagonType);
+        }
 
         if (loadedMaps.length !== wagonNumbers.length) {
           setError(
@@ -135,6 +172,7 @@ function SeatSelection() {
       cancelled = true;
     };
   }, []);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -146,42 +184,58 @@ function SeatSelection() {
 
         if (cancelled) return;
 
-        setSelectedSeats(current =>
-          current.filter(selected => {
+        // Оновлюємо список власних активних броней у цьому вагоні
+        setHeldSeats((current) => {
+          const otherWagons = current.filter(
+            (item) => item.wagonNumber !== wagonNumber
+          );
+          const wagonMine = updatedMap.seats
+            .filter((seat) => seat.status === "Reserved" && seat.isMine)
+            .map((seat) => ({
+              wagonNumber,
+              seatNumber: seat.number,
+            }));
+          return [...otherWagons, ...wagonMine];
+        });
+
+        // Залишаємо у виборі вільні місця ТА власні заброньовані (isMine)
+        setSelectedSeats((current) =>
+          current.filter((selected) => {
             if (selected.wagonNumber !== wagonNumber) {
               return true;
             }
 
             const updatedSeat = updatedMap.seats.find(
-              seat => seat.number === selected.seatNumber
+              (seat) => seat.number === selected.seatNumber
             );
 
-            return updatedSeat?.status === "Available";
+            return (
+              updatedSeat?.status === "Available" ||
+              (updatedSeat?.status === "Reserved" && updatedSeat?.isMine)
+            );
           })
         );
 
-        setSeatMaps(current => {
+        setSeatMaps((current) => {
           const exists = current.some(
-            wagon => wagon.wagonNumber === wagonNumber
+            (wagon) => wagon.wagonNumber === wagonNumber
           );
 
           if (!exists) {
             return [...current, updatedMap];
           }
 
-          return current.map(wagon =>
+          return current.map((wagon) =>
             wagon.wagonNumber === wagonNumber ? updatedMap : wagon
           );
         });
-      } catch (error) {
-        console.error("Не вдалося оновити карту вагона:", error);
+      } catch (err) {
+        console.error("Не вдалося оновити карту вагона:", err);
       }
     };
 
     const refreshAllWagons = async () => {
-      await Promise.all(
-        wagonNumbers.map(number => refreshWagon(number))
-      );
+      await Promise.all(wagonNumbers.map((number) => refreshWagon(number)));
     };
 
     const handleSeatsChanged = (event: SeatsChangedEvent) => {
@@ -211,8 +265,8 @@ function SeatSelection() {
         }
 
         console.log("SignalR: усі вагони підключені");
-      } catch (error) {
-        console.error("Помилка підключення SignalR:", error);
+      } catch (err) {
+        console.error("Помилка підключення SignalR:", err);
       }
     };
 
@@ -225,46 +279,41 @@ function SeatSelection() {
       hub.off("SeatMapsChanged", handleSeatMapsChanged);
 
       void Promise.allSettled(
-        wagonNumbers.map(number =>
-          disconnectSeatMap(TRIP_ID, number)
-        )
+        wagonNumbers.map((number) => disconnectSeatMap(TRIP_ID, number))
       );
     };
   }, []);
 
   const visibleWagons = useMemo(
-    () => seatMaps.filter(wagon => wagon.wagonType === activeType),
+    () => seatMaps.filter((wagon) => wagon.wagonType === activeType),
     [seatMaps, activeType]
   );
 
-  const availableTypes = wagonTypes.filter(type =>
-    seatMaps.some(wagon => wagon.wagonType === type.id)
+  const availableTypes = wagonTypes.filter((type) =>
+    seatMaps.some((wagon) => wagon.wagonType === type.id)
   );
 
   const selectedPrice = selectedSeats.length * route.price;
 
-  const isSelected = (
-    wagonNumber: number,
-    seatNumber: number
-  ) =>
+  const isSelected = (wagonNumber: number, seatNumber: number) =>
     selectedSeats.some(
-      seat =>
-        seat.wagonNumber === wagonNumber &&
-        seat.seatNumber === seatNumber
+      (seat) =>
+        seat.wagonNumber === wagonNumber && seat.seatNumber === seatNumber
     );
+
+  const isMyHeldSeat = (seat: Seat) =>
+    seat.status === "Reserved" && seat.isMine;
 
   const toggleSeat = (wagonNumber: number, seat: Seat) => {
-    if (seat.status !== "Available") return;
+    const canInteract = seat.status === "Available" || isMyHeldSeat(seat);
+    if (!canInteract) return;
 
-    const alreadySelected = isSelected(
-      wagonNumber,
-      seat.number
-    );
+    const alreadySelected = isSelected(wagonNumber, seat.number);
 
     if (alreadySelected) {
-      setSelectedSeats(current =>
+      setSelectedSeats((current) =>
         current.filter(
-          item =>
+          (item) =>
             !(
               item.wagonNumber === wagonNumber &&
               item.seatNumber === seat.number
@@ -276,7 +325,7 @@ function SeatSelection() {
 
     if (selectedSeats.length >= 4) return;
 
-    setSelectedSeats(current => [
+    setSelectedSeats((current) => [
       ...current,
       {
         wagonNumber,
@@ -285,14 +334,10 @@ function SeatSelection() {
     ]);
   };
 
-  const getErrorMessage = (error: unknown) => {
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "response" in error
-    ) {
+  const getErrorMessage = (err: unknown) => {
+    if (typeof err === "object" && err !== null && "response" in err) {
       const response = (
-        error as {
+        err as {
           response?: {
             data?: {
               detail?: string;
@@ -309,92 +354,125 @@ function SeatSelection() {
       );
     }
 
-    return error instanceof Error
-      ? error.message
-      : "Сталася невідома помилка.";
+    return err instanceof Error ? err.message : "Сталася невідома помилка.";
+  };
+
+  const reloadAllSeatMaps = async () => {
+    const refreshedMaps = await Promise.allSettled(
+      wagonNumbers.map((number) => getSeatMap(TRIP_ID, number))
+    );
+
+    const loaded = refreshedMaps
+      .filter(
+        (result): result is PromiseFulfilledResult<SeatMap> =>
+          result.status === "fulfilled"
+      )
+      .map((result) => result.value);
+
+    setSeatMaps(loaded);
+    const myHeld = extractMyHeldSeats(loaded);
+    setHeldSeats(myHeld);
+    setSelectedSeats(myHeld);
+  };
+
+  const handleReleaseAll = async () => {
+    if (heldSeats.length === 0 || releasingAll || submitting) return;
+
+    setReleasingAll(true);
+    setError("");
+
+    try {
+      const grouped = groupSeatsByWagon(heldSeats);
+
+      await Promise.allSettled(
+        Object.entries(grouped).map(([wagonNumber, seats]) =>
+          releaseSeats(TRIP_ID, Number(wagonNumber), seats)
+        )
+      );
+
+      sessionStorage.removeItem("trainroute:selectedSeats");
+      setHeldSeats([]);
+      setSelectedSeats([]);
+      await reloadAllSeatMaps();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setReleasingAll(false);
+    }
   };
 
   const continueNext = async () => {
     if (selectedSeats.length === 0) {
-      setError("Виберить хоча б одне місце.");
+      setError("Виберіть хоча б одне місце.");
       return;
     }
 
     setSubmitting(true);
     setError("");
 
-    const groupedSeats = selectedSeats.reduce<
-      Record<number, number[]>
-    >((groups, seat) => {
-      if (!groups[seat.wagonNumber]) {
-        groups[seat.wagonNumber] = [];
-      }
+    const heldKeySet = new Set(
+      heldSeats.map((s) => seatKey(s.wagonNumber, s.seatNumber))
+    );
+    const selectedKeySet = new Set(
+      selectedSeats.map((s) => seatKey(s.wagonNumber, s.seatNumber))
+    );
 
-      groups[seat.wagonNumber].push(seat.seatNumber);
+    // 1. Місця, які були заброньовані, але користувач їх зняв
+    const seatsToRelease = heldSeats.filter(
+      (s) => !selectedKeySet.has(seatKey(s.wagonNumber, s.seatNumber))
+    );
 
-      return groups;
-    }, {});
+    // 2. Нові місця, які користувач додав
+    const seatsToHold = selectedSeats.filter(
+      (s) => !heldKeySet.has(seatKey(s.wagonNumber, s.seatNumber))
+    );
 
-    const successfullyHeld: number[] = [];
+    const newlyHeldByWagon: Record<number, number[]> = {};
 
     try {
-      for (const [wagonNumber, seats] of Object.entries(groupedSeats)) {
-        await holdSeats(
-          TRIP_ID,
-          Number(wagonNumber),
-          seats
-        );
-
-        successfullyHeld.push(Number(wagonNumber));
+      // Спочатку звільняємо зняті місця
+      if (seatsToRelease.length > 0) {
+        const groupedRelease = groupSeatsByWagon(seatsToRelease);
+        for (const [wagonNumber, seats] of Object.entries(groupedRelease)) {
+          await releaseSeats(TRIP_ID, Number(wagonNumber), seats);
+        }
       }
+
+      // Потім бронюємо тільки нові додані місця
+      if (seatsToHold.length > 0) {
+        const groupedHold = groupSeatsByWagon(seatsToHold);
+        for (const [wagonNumber, seats] of Object.entries(groupedHold)) {
+          await holdSeats(TRIP_ID, Number(wagonNumber), seats);
+          newlyHeldByWagon[Number(wagonNumber)] = seats;
+        }
+      }
+
+      setHeldSeats(selectedSeats);
 
       sessionStorage.setItem(
         "trainroute:selectedSeats",
         JSON.stringify(selectedSeats)
       );
 
-      sessionStorage.setItem(
-        "trainroute:routeId",
-        String(route.id)
-      );
+      sessionStorage.setItem("trainroute:routeId", String(route.id));
 
-      sessionStorage.setItem(
-        "trainroute:tripId",
-        TRIP_ID
-      );
+      sessionStorage.setItem("trainroute:tripId", TRIP_ID);
 
       navigate(
         `/passengers?routeId=${route.id}&seats=${selectedSeats
-          .map(seat => seat.seatNumber)
+          .map((seat) => seat.seatNumber)
           .join(",")}`
       );
-    } catch (error) {
+    } catch (err) {
+      // Відкочуємо тільки ті місця, які встигли забронювати в цій спробі
       await Promise.allSettled(
-        successfullyHeld.map(wagonNumber =>
-          releaseSeats(
-            TRIP_ID,
-            wagonNumber,
-            groupedSeats[wagonNumber]
-          )
+        Object.entries(newlyHeldByWagon).map(([wagonNumber, seats]) =>
+          releaseSeats(TRIP_ID, Number(wagonNumber), seats)
         )
       );
 
-      setError(getErrorMessage(error));
-
-      const refreshedMaps = await Promise.allSettled(
-        wagonNumbers.map(number => getSeatMap(TRIP_ID, number))
-      );
-
-      setSeatMaps(
-        refreshedMaps
-          .filter(
-            (result): result is PromiseFulfilledResult<SeatMap> =>
-              result.status === "fulfilled"
-          )
-          .map(result => result.value)
-      );
-
-      setSelectedSeats([]);
+      setError(getErrorMessage(err));
+      await reloadAllSeatMaps();
     } finally {
       setSubmitting(false);
     }
@@ -419,10 +497,7 @@ function SeatSelection() {
               <h1>
                 {route.from.city} → {route.to.city}
               </h1>
-              <p>
-                Поїзд № {route.trainNumber}
-                {/*<span>Тестовий рейс бекенду</span>*/}
-              </p>
+              <p>Поїзд № {route.trainNumber}</p>
             </div>
           </div>
 
@@ -450,14 +525,13 @@ function SeatSelection() {
           ) : (
             <>
               <div className="wagon-type-tabs">
-                {availableTypes.map(type => {
+                {availableTypes.map((type) => {
                   const typeWagons = seatMaps.filter(
-                    wagon => wagon.wagonType === type.id
+                    (wagon) => wagon.wagonType === type.id
                   );
 
                   const available = typeWagons.reduce(
-                    (total, wagon) =>
-                      total + wagon.availableCount,
+                    (total, wagon) => total + wagon.availableCount,
                     0
                   );
 
@@ -480,29 +554,22 @@ function SeatSelection() {
 
               <div className="seat-selection-layout">
                 <section className="wagons-list">
-                  {visibleWagons.map(wagon => {
+                  {visibleWagons.map((wagon) => {
                     const selectedInWagon = selectedSeats.filter(
-                      seat => seat.wagonNumber === wagon.wagonNumber
+                      (seat) => seat.wagonNumber === wagon.wagonNumber
                     ).length;
 
                     const compartments = Array.from(
-                      new Set(
-                        wagon.seats.map(seat => seat.compartment)
-                      )
+                      new Set(wagon.seats.map((seat) => seat.compartment))
                     ).sort((a, b) => a - b);
 
                     return (
-                      <article
-                        className="wagon-card"
-                        key={wagon.wagonNumber}
-                      >
+                      <article className="wagon-card" key={wagon.wagonNumber}>
                         <div className="wagon-card-header">
                           <h2>Вагон {wagon.wagonNumber}</h2>
                           <TrainFront size={19} />
 
-                          <span>
-                            Вільних місць: {wagon.availableCount}
-                          </span>
+                          <span>Вільних місць: {wagon.availableCount}</span>
 
                           <span className="wagon-direction">
                             {getTypeLabel(wagon.wagonType)}
@@ -515,31 +582,27 @@ function SeatSelection() {
                               <Users size={22} />
                             </div>
 
-                            {compartments.map(compartment => {
+                            {compartments.map((compartment) => {
                               const compartmentSeats = wagon.seats
                                 .filter(
-                                  seat =>
-                                    seat.compartment === compartment
+                                  (seat) => seat.compartment === compartment
                                 )
-                                .sort(
-                                  (a, b) =>
-                                    a.y - b.y || a.x - b.x
-                                );
+                                .sort((a, b) => a.y - b.y || a.x - b.x);
 
                               return (
                                 <div
                                   className="wagon-compartment"
                                   key={compartment}
                                 >
-                                  {compartmentSeats.map(seat => {
+                                  {compartmentSeats.map((seat) => {
                                     const selected = isSelected(
                                       wagon.wagonNumber,
                                       seat.number
                                     );
 
+                                    const isMine = isMyHeldSeat(seat);
                                     const available =
-                                      seat.status === "Available";
-
+                                      seat.status === "Available" || isMine;
                                     const occupied = !available;
 
                                     return (
@@ -548,19 +611,20 @@ function SeatSelection() {
                                         type="button"
                                         disabled={
                                           occupied ||
-                                          (!selected && selectedSeats.length >= 4)
+                                          (!selected &&
+                                            selectedSeats.length >= 4)
                                         }
                                         onClick={() =>
-                                          toggleSeat(
-                                            wagon.wagonNumber,
-                                            seat
-                                          )
+                                          toggleSeat(wagon.wagonNumber, seat)
                                         }
                                         style={
                                           wagon.wagonType === "Platzkart"
                                             ? seat.features.includes("Side")
                                               ? {
-                                                gridColumn: seat.berth === "Lower" ? 1 : 2,
+                                                gridColumn:
+                                                  seat.berth === "Lower"
+                                                    ? 1
+                                                    : 2,
                                                 gridRow: 3,
                                               }
                                               : {
@@ -573,22 +637,26 @@ function SeatSelection() {
                                             }
                                         }
                                         className={`train-seat ${occupied
-                                          ? "occupied"
-                                          : selected
-                                            ? "selected"
-                                            : "available"
+                                            ? "occupied"
+                                            : selected
+                                              ? "selected"
+                                              : "available"
                                           }`}
                                         title={
-                                          seat.status === "Reserved"
-                                            ? "Зарезервоване місце"
-                                            : seat.status === "Sold"
-                                              ? "Продане місце"
-                                              : selected
-                                                ? "Зняти вибір"
-                                                : `Місце ${seat.number} — ${seat.berth === "Lower"
-                                                  ? "нижнє"
-                                                  : "верхнє"
-                                                }`
+                                          isMine
+                                            ? selected
+                                              ? "Ваша бронь (натисніть, щоб зняти)"
+                                              : "Ваша бронь (буде звільнено після натискання «Продовжити»)"
+                                            : seat.status === "Reserved"
+                                              ? "Зарезервоване місце"
+                                              : seat.status === "Sold"
+                                                ? "Продане місце"
+                                                : selected
+                                                  ? "Зняти вибір"
+                                                  : `Місце ${seat.number} — ${seat.berth === "Lower"
+                                                    ? "нижнє"
+                                                    : "верхнє"
+                                                  }`
                                         }
                                         aria-label={`Вагон ${wagon.wagonNumber}, місце ${seat.number}`}
                                       >
@@ -650,9 +718,7 @@ function SeatSelection() {
 
                     <div className="seat-summary-row">
                       <span>Обрано місць</span>
-                      <strong>
-                        {selectedSeats.length}/4
-                      </strong>
+                      <strong>{selectedSeats.length}/4</strong>
                     </div>
 
                     <div className="seat-summary-row">
@@ -661,7 +727,7 @@ function SeatSelection() {
                         {selectedSeats.length
                           ? selectedSeats
                             .map(
-                              seat =>
+                              (seat) =>
                                 `${seat.wagonNumber}-${seat.seatNumber}`
                             )
                             .join(", ")
@@ -684,18 +750,43 @@ function SeatSelection() {
                       type="button"
                       className="seat-continue-button"
                       onClick={continueNext}
-                      disabled={selectedSeats.length === 0 || submitting}
+                      disabled={
+                        selectedSeats.length === 0 ||
+                        submitting ||
+                        releasingAll
+                      }
                     >
-                      {submitting
-                        ? "Бронювання..."
-                        : "Продовжити"}
+                      {submitting ? "Оновлення броні..." : "Продовжити"}
                       {!submitting && <ArrowRight size={17} />}
                     </button>
 
+                    {heldSeats.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleReleaseAll}
+                        disabled={releasingAll || submitting}
+                        style={{
+                          width: "100%",
+                          marginTop: "10px",
+                          padding: "10px 14px",
+                          borderRadius: "10px",
+                          border: "1px solid #d1d5db",
+                          background: "transparent",
+                          color: "#4b5563",
+                          fontSize: "14px",
+                          fontWeight: 500,
+                          cursor: releasingAll ? "not-allowed" : "pointer",
+                        }}
+                      >
+                        {releasingAll
+                          ? "Звільнення..."
+                          : "Звільнити всі заброньовані місця"}
+                      </button>
+                    )}
+
                     <small className="seat-summary-hint">
-                      Місця будуть заброньовані на 15 хвилин. Після
-                      цього часу бронювання буде скасоване, якщо не
-                      буде здійснено оплату.
+                      Місця будуть заброньовані на 15 хвилин. Після цього часу
+                      бронювання буде скасоване, якщо не буде здійснено оплату.
                     </small>
                   </div>
                 </aside>

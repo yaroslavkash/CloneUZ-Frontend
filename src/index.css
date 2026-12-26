@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 /*
   Коли покладеш файли Mariupol у папку public/fonts/, розкоментуй цей блок
@@ -30,7 +30,7 @@
 */
 
 :root {
-  font-family: "Mariupol", "Inter", Arial, sans-serif;
+  font-family: "Mariupol", "Manrope", "Inter", Arial, sans-serif;
   color: #1d1d1d;
   background: #ffffff;
   font-synthesis: none;

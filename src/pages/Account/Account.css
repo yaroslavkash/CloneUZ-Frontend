@@ -136,6 +136,7 @@
 .account-nav-group > button.account-logout {
   margin-top: 6px;
 }
+
 .account-user-card {
   display: flex;
   flex-direction: column;
@@ -159,6 +160,7 @@
   color: #70706c;
   overflow-wrap: anywhere;
 }
+
 /* Блок допомоги зліва */
 .account-help {
   padding: 20px 18px;
@@ -471,10 +473,15 @@
 }
 
 .account-inline-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: #1d1d1d;
+  font-family: inherit;
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
+  cursor: pointer;
 }
 
 .account-inline-link:hover {
@@ -841,6 +848,7 @@
   .account-help {
     display: none;
   }
+
   .account-user-card {
     padding: 12px 10px 4px;
     border-top: 1px solid #ecece8;
