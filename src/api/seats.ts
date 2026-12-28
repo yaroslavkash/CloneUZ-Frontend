@@ -27,6 +27,12 @@ export interface HoldResponse {
     seats: number[];
     expiresAt: string;
 }
+export interface SelectedWagonPriceRequest {
+    draftId: string;
+    tripId: string;
+    wagonNumber: number;
+}
+
 
 export const getSeatMap = async (
     tripId: string,
@@ -70,3 +76,26 @@ export const releaseSeats = async (
     );
 };
 
+export const selectWagonPrice = async (
+    request: SelectedWagonPriceRequest,
+    controllerRoutePrefix = "/api/price"
+): Promise<number> => {
+    const response = await api.post<number>(
+        `${controllerRoutePrefix}/selected-wagon`,
+        request
+    );
+
+    return Number(response.data);
+};
+
+export const cancelWagonPrice = async (
+    request: SelectedWagonPriceRequest,
+    controllerRoutePrefix = "/api/price"
+): Promise<number> => {
+    const response = await api.post<number>(
+        `${controllerRoutePrefix}/cansel-wagon`,
+        request
+    );
+
+    return Number(response.data);
+};

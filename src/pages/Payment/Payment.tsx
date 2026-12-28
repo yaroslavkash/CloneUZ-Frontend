@@ -1,9 +1,11 @@
-
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Header from "../../components/Header/Header";
 import { routes } from "../../data/mockData";
 import { releaseSeats } from "../../api/seats";
+import { getDraftTotalPrice } from "../../api/price";
+import { getTicketDraft } from "../../api/routes";
+import type { TicketsAnswer } from "../../types/Route";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import "../SeatSelection/BookingFlow.css";
 
@@ -17,70 +19,172 @@ type SelectedSeat = {
   seatNumber: number;
 };
 
-function readSession<T>(key: string, fallback: T): T {
-  try {
-    const value = sessionStorage.getItem(key);
-    return value ? JSON.parse(value) as T : fallback;
-  } catch {
-    return fallback;
-  }
-}
 type LegacyPassenger = {
   firstName?: string;
   lastName?: string;
   email?: string;
   phone?: string;
 };
+
+function readSession<T>(key: string, fallback: T): T {
+  try {
+    const value = sessionStorage.getItem(key);
+    return value ? (JSON.parse(value) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function Payment() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
+
   const [finishing, setFinishing] = useState(false);
+  const [loadingDraft, setLoadingDraft] = useState(false);
+  const [draftError, setDraftError] = useState("");
+  const [ticketDraft, setTicketDraft] = useState<TicketsAnswer | null>(null);
+  const [serverTotalPrice, setServerTotalPrice] = useState<number | null>(null);
 
   const route =
     routes.find(item => item.id === params.get("routeId")) ?? routes[0];
 
-  const seats = params.get("seats") || "";
+  const seatsParam = params.get("seats") || "";
 
-  const passengers = readSession<Passenger[]>(
-    "trainroute:passengers",
-    []
+  const draftId = useMemo(
+    () =>
+      params.get("draftId")?.trim() ||
+      params.get("customTicketId")?.trim() ||
+      sessionStorage.getItem("trainroute:draftId")?.trim() ||
+      sessionStorage.getItem("trainroute:customTicketId")?.trim() ||
+      "",
+    [params]
   );
 
-  const contact = readSession<{
-    email?: string;
-    phone?: string;
-  }>("trainroute:contact", {});
+  const tripId =
+    params.get("tripId")?.trim() ||
+    ticketDraft?.tripsId?.[0]?.trim() ||
+    sessionStorage.getItem("trainroute:tripId")?.trim() ||
+    "";
 
+  const passengers = readSession<Passenger[]>("trainroute:passengers", []);
+  const contact = readSession<{ email?: string; phone?: string }>(
+    "trainroute:contact",
+    {}
+  );
   const selectedSeats = readSession<SelectedSeat[]>(
     "trainroute:selectedSeats",
     []
   );
-
-  const tripId =
-    sessionStorage.getItem("trainroute:tripId") || "";
-
-  const passenger = readSession<LegacyPassenger>(
+  const legacyPassenger = readSession<LegacyPassenger>(
     "trainroute:passenger",
     {}
   );
 
-  const displayedPassengers = passengers.length
-    ? passengers
-    : passenger.firstName || passenger.lastName
-      ? [passenger]
-      : [];
+  useEffect(() => {
+    if (!draftId) return;
+
+    let cancelled = false;
+
+    const loadDraftData = async () => {
+      setLoadingDraft(true);
+      setDraftError("");
+
+      const [priceRes, draftRes] = await Promise.allSettled([
+        getDraftTotalPrice(draftId),
+        getTicketDraft(draftId),
+      ]);
+
+      if (cancelled) return;
+
+      if (priceRes.status === "fulfilled") {
+        setServerTotalPrice(priceRes.value);
+        sessionStorage.setItem(
+          `trainroute:totalPrice:${draftId}`,
+          String(priceRes.value)
+        );
+        sessionStorage.setItem("trainroute:totalPrice", String(priceRes.value));
+      }
+
+      if (draftRes.status === "fulfilled") {
+        setTicketDraft(draftRes.value);
+        if (
+          priceRes.status !== "fulfilled" &&
+          typeof draftRes.value.price === "number" &&
+          Number.isFinite(draftRes.value.price)
+        ) {
+          setServerTotalPrice(draftRes.value.price);
+        }
+      }
+
+      if (
+        priceRes.status === "rejected" &&
+        draftRes.status === "rejected"
+      ) {
+        setDraftError(
+          "Не вдалося отримати актуальну ціну або чернетку квитка."
+        );
+      }
+
+      setLoadingDraft(false);
+    };
+
+    void loadDraftData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [draftId]);
+
+  const displayedPassengers: LegacyPassenger[] =
+    passengers.length > 0
+      ? passengers
+      : legacyPassenger.firstName || legacyPassenger.lastName
+        ? [legacyPassenger]
+        : [];
 
   const seatLabels = selectedSeats.length
-    ? selectedSeats.map(
-      seat => `${seat.wagonNumber}-${seat.seatNumber}`
-    ).join(", ")
-    : seats || "—";
+    ? selectedSeats
+        .map(seat => `${seat.wagonNumber}-${seat.seatNumber}`)
+        .join(", ")
+    : seatsParam || "—";
 
-  const passengerCount = selectedSeats.length ||
+  const passengerCount =
+    selectedSeats.length ||
     displayedPassengers.length ||
-    seats.split(",").filter(Boolean).length;
+    seatsParam.split(",").filter(Boolean).length;
 
-  const total = route.price * Math.max(1, passengerCount);
+  const fromCity =
+    ticketDraft?.stationFromName ||
+    sessionStorage.getItem("trainroute:fromLabel") ||
+    route.from.city;
+
+  const toCity =
+    ticketDraft?.stationToName ||
+    sessionStorage.getItem("trainroute:toLabel") ||
+    route.to.city;
+
+  const trainNumber =
+    ticketDraft?.number !== undefined
+      ? String(ticketDraft.number)
+      : sessionStorage.getItem("trainroute:trainNumber") || route.trainNumber;
+
+  const emailValue = contact.email || legacyPassenger.email || "—";
+  const phoneValue = contact.phone || legacyPassenger.phone || "—";
+
+  const savedTotal = Number(
+    (draftId && sessionStorage.getItem(`trainroute:totalPrice:${draftId}`)) ||
+      sessionStorage.getItem("trainroute:totalPrice") ||
+      "NaN"
+  );
+
+  const total =
+    serverTotalPrice !== null
+      ? serverTotalPrice
+      : Number.isFinite(savedTotal) && savedTotal > 0
+        ? savedTotal
+        : typeof ticketDraft?.price === "number" && ticketDraft.price > 0
+          ? ticketDraft.price
+          : route.price * Math.max(1, passengerCount);
 
   const finishDemo = async () => {
     if (finishing) return;
@@ -89,37 +193,42 @@ function Payment() {
 
     try {
       if (tripId && selectedSeats.length) {
-        const groupedSeats = selectedSeats.reduce<
-          Record<number, number[]>
-        >((groups, seat) => {
-          if (!groups[seat.wagonNumber]) {
-            groups[seat.wagonNumber] = [];
-          }
-
-          groups[seat.wagonNumber].push(seat.seatNumber);
-          return groups;
-        }, {});
+        const groupedSeats = selectedSeats.reduce<Record<number, number[]>>(
+          (groups, seat) => {
+            if (!groups[seat.wagonNumber]) {
+              groups[seat.wagonNumber] = [];
+            }
+            groups[seat.wagonNumber].push(seat.seatNumber);
+            return groups;
+          },
+          {}
+        );
 
         await Promise.allSettled(
-          Object.entries(groupedSeats).map(
-            ([wagonNumber, wagonSeats]) =>
-              releaseSeats(
-                tripId,
-                Number(wagonNumber),
-                wagonSeats
-              )
+          Object.entries(groupedSeats).map(([wagonNumber, wagonSeats]) =>
+            releaseSeats(tripId, Number(wagonNumber), wagonSeats)
           )
         );
       }
     } finally {
-      [
+      const keysToRemove = [
         "trainroute:passenger",
         "trainroute:passengers",
         "trainroute:contact",
         "trainroute:selectedSeats",
         "trainroute:routeId",
         "trainroute:tripId",
-      ].forEach(key => sessionStorage.removeItem(key));
+        "trainroute:draftId",
+        "trainroute:customTicketId",
+        "trainroute:totalPrice",
+        "trainroute:fromLabel",
+        "trainroute:toLabel",
+        "trainroute:trainNumber",
+      ];
+      if (draftId) {
+        keysToRemove.push(`trainroute:totalPrice:${draftId}`);
+      }
+      keysToRemove.forEach(key => sessionStorage.removeItem(key));
 
       navigate("/");
     }
@@ -131,7 +240,9 @@ function Payment() {
 
       <main className="flow-page">
         <Link
-          to={`/passengers?routeId=${route.id}&seats=${encodeURIComponent(seats)}`}
+          to={`/passengers?routeId=${route.id}&seats=${encodeURIComponent(seatsParam)}${
+            draftId ? `&draftId=${encodeURIComponent(draftId)}` : ""
+          }`}
           className="flow-back"
         >
           <ArrowLeft size={16} />
@@ -142,10 +253,15 @@ function Payment() {
           <span>КРОК 3 З 3</span>
           <h1>Підтвердження замовлення</h1>
           <p>
-            Перевірте інформацію перед завершенням
-            демонстраційного оформлення.
+            Перевірте інформацію перед завершенням демонстраційного оформлення.
           </p>
         </div>
+
+        {draftError && (
+          <p className="seat-error-message" role="alert">
+            {draftError}
+          </p>
+        )}
 
         <div className="flow-layout">
           <section className="order-confirmation">
@@ -154,8 +270,8 @@ function Payment() {
             <h2>Перевірте дані замовлення</h2>
 
             <p>
-              Це демонстраційне оформлення. Реальна оплата
-              наразі не виконується.
+              Це демонстраційне оформлення. Реальна оплата наразі не
+              виконується.
             </p>
 
             <h3>Пасажири</h3>
@@ -165,9 +281,7 @@ function Payment() {
                 <div className="summary-line" key={index}>
                   <span>Пасажир {index + 1}</span>
                   <strong>
-                    {[item.firstName, item.lastName]
-                      .filter(Boolean)
-                      .join(" ")}
+                    {[item.firstName, item.lastName].filter(Boolean).join(" ")}
                   </strong>
                 </div>
               ))
@@ -177,27 +291,21 @@ function Payment() {
 
             <div className="summary-line">
               <span>Email</span>
-              <strong>
-                {contact.email || passenger.email || "—"}
-              </strong>
+              <strong>{emailValue}</strong>
             </div>
 
             <div className="summary-line">
               <span>Телефон</span>
-              <strong>
-                {contact.phone || passenger.phone || "—"}
-              </strong>
+              <strong>{phoneValue}</strong>
             </div>
 
             <button
               className="flow-primary"
               type="button"
               onClick={finishDemo}
-              disabled={finishing}
+              disabled={finishing || loadingDraft}
             >
-              {finishing
-                ? "Завершення..."
-                : "Завершити демонстрацію"}
+              {finishing ? "Завершення..." : "Завершити демонстрацію"}
             </button>
           </section>
 
@@ -205,12 +313,12 @@ function Payment() {
             <h2>Підсумок</h2>
 
             <p>
-              {route.from.city} <span>→</span> {route.to.city}
+              {fromCity} <span>→</span> {toCity}
             </p>
 
             <div className="summary-line">
               <span>Поїзд</span>
-              <strong>{route.trainNumber}</strong>
+              <strong>{trainNumber}</strong>
             </div>
 
             <div className="summary-line">
@@ -225,7 +333,7 @@ function Payment() {
 
             <div className="summary-total">
               <span>Разом</span>
-              <strong>{total} ₴</strong>
+              <strong>{loadingDraft ? "..." : `${total} ₴`}</strong>
             </div>
           </aside>
         </div>

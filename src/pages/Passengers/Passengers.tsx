@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import {
   Link,
@@ -8,8 +8,10 @@ import {
 } from "react-router-dom";
 import { ArrowRight, Check, ChevronDown, ChevronRight } from "lucide-react";
 import Header from "../../components/Header/Header";
-import { routes } from "../../data/mockData";
 import { useAuth } from "../../context/AuthContext";
+import { getDraftTotalPrice } from "../../api/price";
+import { getTicketDraft } from "../../api/routes";
+import type { TicketsAnswer } from "../../types/Route";
 import CompactFooter from "../../components/CompactFooter/CompactFooter";
 import "./Passengers.css";
 
@@ -191,6 +193,7 @@ const getPassengerLabel = (count: number) => {
   if (count >= 2 && count <= 4) return `${count} пасажири`;
   return `${count} пасажирів`;
 };
+
 type SavedAccountProfile = {
   firstName?: string;
   lastName?: string;
@@ -204,7 +207,6 @@ const resolveSavedDocument = (
   rawDocument?: string
 ): { documentType?: DocumentType; documentNumber?: string } => {
   const raw = rawDocument?.trim();
-  // Замаскований приклад типу "•••• 4821" пропускаємо, щоб не вставляти невалідний номер
   if (!raw || /[•*]/.test(raw)) {
     return {};
   }
@@ -242,19 +244,19 @@ const resolveSavedDocument = (
 
   const orderedTypes: DocumentType[] = cleanedRaw.includes("-")
     ? [
-      "Свідоцтво про народження",
-      "ID-картка",
-      "Паспорт громадянина України",
-      "Закордонний паспорт",
-      "Водійське посвідчення",
-    ]
+        "Свідоцтво про народження",
+        "ID-картка",
+        "Паспорт громадянина України",
+        "Закордонний паспорт",
+        "Водійське посвідчення",
+      ]
     : [
-      "ID-картка",
-      "Паспорт громадянина України",
-      "Закордонний паспорт",
-      "Водійське посвідчення",
-      "Свідоцтво про народження",
-    ];
+        "ID-картка",
+        "Паспорт громадянина України",
+        "Закордонний паспорт",
+        "Водійське посвідчення",
+        "Свідоцтво про народження",
+      ];
 
   for (const type of orderedTypes) {
     const normalized = DOCUMENT_RULES[type].normalize(cleanedRaw);
@@ -265,17 +267,36 @@ const resolveSavedDocument = (
 
   return {};
 };
+
 function Passengers() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
   const { user, isAuthenticated } = useAuth();
 
-  const route =
-    routes.find((item) => item.id === params.get("routeId")) ?? routes[0];
-
   const seats = params.get("seats") || "";
-  const travelDate = params.get("date") || "";
+  const travelDateParam = params.get("date") || "";
+
+  const draftId = useMemo(
+    () =>
+      params.get("draftId")?.trim() ||
+      params.get("customTicketId")?.trim() ||
+      sessionStorage.getItem("trainroute:draftId")?.trim() ||
+      sessionStorage.getItem("trainroute:customTicketId")?.trim() ||
+      "",
+    [params]
+  );
+
+  const [loadingDraft, setLoadingDraft] = useState(false);
+  const [draftError, setDraftError] = useState("");
+  const [ticketDraft, setTicketDraft] = useState<TicketsAnswer | null>(null);
+  const [serverTotalPrice, setServerTotalPrice] = useState<number | null>(null);
+
+  const tripId =
+    params.get("tripId")?.trim() ||
+    ticketDraft?.tripsId?.[0]?.trim() ||
+    sessionStorage.getItem("trainroute:tripId")?.trim() ||
+    "";
 
   let selectedSeats: SelectedSeat[] = [];
 
@@ -309,6 +330,74 @@ function Passengers() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Завантаження даних чернетки та ціни тим самим методом, що й у Payment
+  useEffect(() => {
+    if (!draftId) return;
+
+    let cancelled = false;
+
+    const loadDraftData = async () => {
+      setLoadingDraft(true);
+      setDraftError("");
+
+      const [priceRes, draftRes] = await Promise.allSettled([
+        getDraftTotalPrice(draftId),
+        getTicketDraft(draftId),
+      ]);
+
+      if (cancelled) return;
+
+      if (priceRes.status === "fulfilled") {
+        setServerTotalPrice(priceRes.value);
+        sessionStorage.setItem(
+          `trainroute:totalPrice:${draftId}`,
+          String(priceRes.value)
+        );
+        sessionStorage.setItem("trainroute:totalPrice", String(priceRes.value));
+      }
+
+      if (draftRes.status === "fulfilled") {
+        const draft = draftRes.value;
+        setTicketDraft(draft);
+
+        if (draft.stationFromName) {
+          sessionStorage.setItem("trainroute:fromLabel", draft.stationFromName);
+        }
+        if (draft.stationToName) {
+          sessionStorage.setItem("trainroute:toLabel", draft.stationToName);
+        }
+        if (draft.number !== undefined) {
+          sessionStorage.setItem("trainroute:trainNumber", String(draft.number));
+        }
+        if (draft.tripsId?.[0]) {
+          sessionStorage.setItem("trainroute:tripId", draft.tripsId[0]);
+        }
+
+        if (
+          priceRes.status !== "fulfilled" &&
+          typeof draft.price === "number" &&
+          Number.isFinite(draft.price)
+        ) {
+          setServerTotalPrice(draft.price);
+        }
+      }
+
+      if (priceRes.status === "rejected" && draftRes.status === "rejected") {
+        setDraftError(
+          "Не вдалося отримати актуальну ціну або чернетку квитка."
+        );
+      }
+
+      setLoadingDraft(false);
+    };
+
+    void loadDraftData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [draftId]);
 
   useEffect(() => {
     if (!user) return;
@@ -407,6 +496,39 @@ function Passengers() {
     updatePassenger(0, "ticketType", nextTicketType);
   };
 
+  const fromCity =
+    ticketDraft?.stationFromName ||
+    sessionStorage.getItem("trainroute:fromLabel") ||
+    "—";
+
+  const toCity =
+    ticketDraft?.stationToName ||
+    sessionStorage.getItem("trainroute:toLabel") ||
+    "—";
+
+  const trainNumber =
+    ticketDraft?.number !== undefined
+      ? String(ticketDraft.number)
+      : sessionStorage.getItem("trainroute:trainNumber") || "—";
+
+  const travelDate =
+    ticketDraft?.startedDate || travelDateParam || "";
+
+  const savedTotal = Number(
+    (draftId && sessionStorage.getItem(`trainroute:totalPrice:${draftId}`)) ||
+      sessionStorage.getItem("trainroute:totalPrice") ||
+      "NaN"
+  );
+
+  const totalPrice =
+    serverTotalPrice !== null
+      ? serverTotalPrice
+      : Number.isFinite(savedTotal) && savedTotal > 0
+        ? savedTotal
+        : typeof ticketDraft?.price === "number" && ticketDraft.price > 0
+          ? ticketDraft.price
+          : 0;
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -471,7 +593,6 @@ function Passengers() {
       JSON.stringify({ email: trimmedEmail, phone: phone.trim() })
     );
 
-    // тимчасова сумісність зі старою версією Payment.tsx
     sessionStorage.setItem(
       "trainroute:passenger",
       JSON.stringify({
@@ -480,15 +601,29 @@ function Passengers() {
         phone: phone.trim(),
       })
     );
+
+    if (draftId) {
+      sessionStorage.setItem("trainroute:draftId", draftId);
+      sessionStorage.setItem("trainroute:customTicketId", draftId);
+      sessionStorage.setItem("trainroute:totalPrice", String(totalPrice));
+      sessionStorage.setItem(
+        `trainroute:totalPrice:${draftId}`,
+        String(totalPrice)
+      );
+    }
+    if (tripId) {
+      sessionStorage.setItem("trainroute:tripId", tripId);
+    }
+
     if (user && cleanedPassengers[0]?.savePassenger) {
       const storageKey = `trainroute:account:${user.id}`;
       try {
         const raw = localStorage.getItem(storageKey);
         const existing = raw
           ? (JSON.parse(raw) as {
-            profile?: SavedAccountProfile & Record<string, unknown>;
-            preferences?: Record<string, unknown>;
-          })
+              profile?: SavedAccountProfile & Record<string, unknown>;
+              preferences?: Record<string, unknown>;
+            })
           : {};
 
         localStorage.setItem(
@@ -510,24 +645,35 @@ function Passengers() {
         // Не блокуємо перехід до оплати при помилці localStorage
       }
     }
-    navigate(`/payment?routeId=${route.id}&seats=${encodeURIComponent(seats)}`);
+
+    const nextQuery = new URLSearchParams({
+      ...(seats ? { seats } : {}),
+      ...(tripId ? { tripId } : {}),
+      ...(draftId ? { draftId, customTicketId: draftId } : {}),
+    });
+
+    navigate(`/payment?${nextQuery.toString()}`);
   };
 
   const seatLabels = selectedSeats.length
     ? selectedSeats
-      .map(
-        (seat) =>
-          `${String(seat.wagonNumber).padStart(2, "0")} / ${seat.seatNumber}`
-      )
-      .join(", ")
+        .map(
+          (seat) =>
+            `${String(seat.wagonNumber).padStart(2, "0")} / ${seat.seatNumber}`
+        )
+        .join(", ")
     : seats || "Не вибрані";
 
   const filledPassengerNames = passengers
     .map((p) => [p.firstName.trim(), p.lastName.trim()].filter(Boolean).join(" "))
     .filter(Boolean);
 
-  const totalPrice = route.price * passengerCount;
-  const seatsPath = `/seats?routeId=${route.id}&passengers=${passengerCount}`;
+  const seatsQuery = new URLSearchParams({
+    passengers: String(passengerCount),
+    ...(tripId ? { tripId } : {}),
+    ...(draftId ? { draftId, customTicketId: draftId } : {}),
+  });
+  const seatsPath = `/seats?${seatsQuery.toString()}`;
 
   return (
     <>
@@ -535,7 +681,6 @@ function Passengers() {
 
       <main className="passengers-page">
         <div className="passengers-shell">
-          {/* Хлібні крихти та степер */}
           <div className="passengers-topbar">
             <nav
               className="passengers-breadcrumbs"
@@ -568,30 +713,33 @@ function Passengers() {
             </ol>
           </div>
 
-          {/* Заголовок */}
           <header className="passengers-heading">
             <h1>Хто вирушає в подорож?</h1>
             <p>Вкажіть дані так, як у документі, який візьмете із собою.</p>
           </header>
 
-          {/* Смужка обраного рейсу */}
+          {draftError && (
+            <p className="seat-error-message" role="alert">
+              {draftError}
+            </p>
+          )}
+
           <section className="trip-strip" aria-label="Обраний рейс">
             <span className="trip-strip__route">
-              {route.from.city} → {route.to.city}
+              {fromCity} → {toCity}
             </span>
             {travelDate && <span className="trip-strip__meta">{travelDate}</span>}
             <span className="trip-strip__meta">
               {getPassengerLabel(passengerCount)}
             </span>
             <span className="trip-strip__meta trip-strip__meta--strong">
-              Поїзд {route.trainNumber}
+              Поїзд {trainNumber}
             </span>
             <Link to={seatsPath} className="trip-strip__edit">
               Змінити
             </Link>
           </section>
 
-          {/* Основна сітка: форми + замовлення */}
           <form className="passengers-layout" onSubmit={submit} noValidate>
             <div className="passengers-main">
               {!isAuthenticated && (
@@ -840,7 +988,6 @@ function Passengers() {
                 );
               })}
 
-              {/* Пільговий проїзд */}
               <section className="benefit-bar">
                 <div className="benefit-bar__row">
                   <strong>
@@ -870,10 +1017,9 @@ function Passengers() {
                       <button
                         key={benefit}
                         type="button"
-                        className={`benefit-chip ${selectedBenefit === benefit
-                          ? "benefit-chip--active"
-                          : ""
-                          }`}
+                        className={`benefit-chip ${
+                          selectedBenefit === benefit ? "benefit-chip--active" : ""
+                        }`}
                         onClick={() => handleSelectBenefit(benefit)}
                       >
                         {benefit}
@@ -883,7 +1029,6 @@ function Passengers() {
                 )}
               </section>
 
-              {/* Контактні дані */}
               <section className="passenger-card">
                 <div className="passenger-card__header">
                   <h2>Куди надіслати квиток?</h2>
@@ -953,17 +1098,15 @@ function Passengers() {
               </section>
             </div>
 
-            {/* Права картка «Ваше замовлення» */}
             <aside className="order-summary" aria-label="Ваше замовлення">
               <h2>Ваше замовлення</h2>
 
               <div className="order-summary__route">
                 <strong>
-                  {route.from.city} → {route.to.city}
+                  {fromCity} → {toCity}
                 </strong>
                 <span>
-                  {travelDate ? `${travelDate} · ` : ""}Поїзд{" "}
-                  {route.trainNumber}
+                  {travelDate ? `${travelDate} · ` : ""}Поїзд {trainNumber}
                 </span>
               </div>
 
@@ -972,7 +1115,7 @@ function Passengers() {
               <dl className="order-summary__details">
                 <div>
                   <dt>Поїзд</dt>
-                  <dd>{route.trainNumber}</dd>
+                  <dd>{trainNumber}</dd>
                 </div>
                 <div>
                   <dt>Вагон / місце</dt>
@@ -997,7 +1140,7 @@ function Passengers() {
                       ? "Квиток"
                       : `Квитки × ${passengerCount}`}
                   </span>
-                  <strong>{totalPrice} ₴</strong>
+                  <strong>{loadingDraft ? "..." : `${totalPrice} ₴`}</strong>
                 </li>
                 <li>
                   <span>Ручна поклажа</span>
@@ -1007,10 +1150,14 @@ function Passengers() {
 
               <div className="order-summary__total">
                 <span>Разом</span>
-                <strong>{totalPrice} ₴</strong>
+                <strong>{loadingDraft ? "..." : `${totalPrice} ₴`}</strong>
               </div>
 
-              <button type="submit" className="order-summary__submit">
+              <button
+                type="submit"
+                className="order-summary__submit"
+                disabled={loadingDraft}
+              >
                 <span>Перейти до оплати</span>
                 <ArrowRight size={17} strokeWidth={2.2} />
               </button>
@@ -1021,7 +1168,6 @@ function Passengers() {
             </aside>
           </form>
 
-          {/* Блок підтримки */}
           <section className="help-strip">
             <div className="help-strip__text">
               <strong>Потрібна допомога з квитком?</strong>
