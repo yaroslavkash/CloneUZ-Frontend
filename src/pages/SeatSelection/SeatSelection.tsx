@@ -164,12 +164,12 @@ function SeatSelection() {
       if (!tripId) return;
 
       const key = seqKey(tripId, wagonNumber);
-      const nextSeq = (wagonRequestSeqMap.get(key) ?? 0) + 1;
-      wagonRequestSeqMap.set(key, nextSeq);
+      const nextSeq = (wagonRequestSeqMap.get(wagonNumber) ?? 0) + 1;
+      wagonRequestSeqMap.set(wagonNumber, nextSeq);
 
       try {
         const updatedMap = await getSeatMap(tripId, wagonNumber);
-        if (wagonRequestSeqMap.get(key) !== nextSeq) return;
+        if (wagonRequestSeqMap.get(wagonNumber) !== nextSeq) return;
 
         const availableCount = updatedMap.seats.filter(
           (s) => s.status === "Available"
@@ -420,21 +420,20 @@ function SeatSelection() {
   ) => {
     if (!draftId || !tripId) return;
 
-    try {
-      const serverTotalPrice =
-        action === "hold"
-          ? await selectWagonPrice({ draftId, tripId, wagonNumber })
-          : await cancelWagonPrice({ draftId, tripId, wagonNumber });
+    const serverTotalPrice =
+      action === "hold"
+        ? await selectWagonPrice({ draftId, tripId, wagonNumber })
+        : await cancelWagonPrice({ draftId, tripId, wagonNumber });
 
-      const numericTotal = Number(serverTotalPrice);
-      if (Number.isFinite(numericTotal)) {
-        setTotalPrice(numericTotal);
-        sessionStorage.setItem("trainroute:totalPrice", String(numericTotal));
-        sessionStorage.setItem(totalPriceKey, String(numericTotal));
-      }
-    } catch (err) {
-      console.error("Не вдалося оновити ціну вагона:", err);
+    const numericTotal = Number(serverTotalPrice);
+    if (!Number.isFinite(numericTotal)) {
+      throw new Error("Некоректна сума з сервера при оновленні ціни.");
     }
+
+    setTotalPrice(numericTotal);
+    totalPriceRef.current = numericTotal;
+    sessionStorage.setItem("trainroute:totalPrice", String(numericTotal));
+    sessionStorage.setItem(totalPriceKey, String(numericTotal));
   };
 
   const toggleSeat = async (wagonNumber: number, seat: Seat) => {
@@ -484,6 +483,11 @@ function SeatSelection() {
     } catch (err) {
       setSelectedSeats(previousSelected);
       setTotalPrice(previousTotalPrice);
+      totalPriceRef.current = previousTotalPrice;
+      sessionStorage.setItem("trainroute:totalPrice", String(previousTotalPrice));
+      if (draftId) {
+        sessionStorage.setItem(totalPriceKey, String(previousTotalPrice));
+      }
       setError(getErrorMessage(err));
       await refreshWagon(wagonNumber);
     } finally {

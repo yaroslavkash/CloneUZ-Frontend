@@ -40,8 +40,8 @@ function normalizeTicketDto(raw: unknown): TicketDto {
     fromOrigin: str("fromOrigin", "FromOrigin"),
     toOrigin: str("toOrigin", "ToOrigin"),
     trainNumber: num("trainNumber", "TrainNumber"),
-    wagonNumbers: arr<number>("wagonNumbers", "WagonNumbers"),
-    seats: arr<number>("seats", "Seats"),
+    wagonNumbers: arr<number>("wagonNumbers", "WagonNumbers", "wagon_numbers"),
+    seats: arr<number>("seats", "Seats", "seatNumbers", "SeatNumbers"),
     firstName: str("firstName", "FirstName"),
     lastName: str("lastName", "LastName"),
     wagonTypes: arr<string>("wagonTypes", "WagonTypes"),
@@ -84,7 +84,8 @@ export async function createTicket(ticketId: string): Promise<TicketDto> {
   const { data } = await api.post<unknown>(
     `/api/tickets/create/${encodeId(ticketId)}`
   );
-  return normalizeTicketDto(data);
+  const payload = Array.isArray(data) ? data[0] : data;
+  return normalizeTicketDto(payload);
 }
 
 /**

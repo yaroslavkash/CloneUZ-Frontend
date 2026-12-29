@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
     ArrowUpRight,
     Bell,
@@ -14,6 +14,7 @@ import Header from "../../components/Header/Header";
 import { useAuth } from "../../context/AuthContext";
 import { stations } from "../../data/mockData";
 import CompactFooter from "../../components/CompactFooter/CompactFooter";
+import ChangePasswordModal from "../../components/ChangePasswordModal/ChangePasswordModal";
 import {
     DOCUMENT_RULES,
     DOCUMENT_TYPES,
@@ -23,8 +24,8 @@ import {
 } from "../../api/documents";
 import "./Account.css";
 
-type AccountTab = "profile" | "trips" | "tickets" | "notifications";
-type TripTab = "past" | "upcoming";
+type AccountTab = "profile" | "trips" | "notifications";
+type TripTab = "upcoming" | "past";
 
 interface ProfileForm {
     firstName: string;
@@ -50,6 +51,22 @@ interface AccountPreferences {
 interface AccountStorageData {
     profile: StoredProfile;
     preferences: AccountPreferences;
+}
+
+interface StoredTicket {
+    id: string;
+    tripId?: string;
+    departureIso: string;
+    dateLabel: string;
+    year: string;
+    fromCity: string;
+    toCity: string;
+    trainMeta: string;
+    timeRange: string;
+    seatMeta: string;
+    price: number;
+    passengersLabel: string;
+    createdAt?: string;
 }
 
 interface TripItem {
@@ -144,13 +161,28 @@ const DEFAULT_PREFERENCES: AccountPreferences = {
     emailNotifications: true,
 };
 
+function resolveTripStatus(departureIso: string): TripTab {
+    const tripDate = new Date(departureIso);
+    if (Number.isNaN(tripDate.getTime())) return "upcoming";
+
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    return tripDate.getTime() >= todayStart.getTime() ? "upcoming" : "past";
+}
+
 function Account() {
     const navigate = useNavigate();
+    const location = useLocation();
     const { user, isLoading, isAuthenticated, logout } = useAuth();
 
-    const [activeTab, setActiveTab] = useState<AccountTab>("profile");
-    const [tripTab, setTripTab] = useState<TripTab>("past");
+    const locationState = location.state as { tab?: AccountTab } | null;
+    const [activeTab, setActiveTab] = useState<AccountTab>(
+        locationState?.tab ?? "profile"
+    );
+    const [tripTab, setTripTab] = useState<TripTab>("upcoming");
     const [selectedYear, setSelectedYear] = useState("all");
+    const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
 
     const [savedProfile, setSavedProfile] = useState<ProfileForm>(() =>
         getDefaultProfile()
@@ -158,11 +190,62 @@ function Account() {
     const [form, setForm] = useState<ProfileForm>(() => getDefaultProfile());
     const [preferences, setPreferences] =
         useState<AccountPreferences>(DEFAULT_PREFERENCES);
+    const [purchasedTickets, setPurchasedTickets] = useState<TripItem[]>([]);
     const [saveMessage, setSaveMessage] = useState("");
     const [formError, setFormError] = useState("");
     const [docError, setDocError] = useState("");
 
     const storageKey = user ? `trainroute:account:${user.id}` : null;
+    const ticketsStorageKey = user ? `trainroute:tickets:${user.id}` : null;
+
+    useEffect(() => {
+        if (locationState?.tab) {
+            setActiveTab(locationState.tab);
+        }
+    }, [locationState?.tab]);
+
+    useEffect(() => {
+        if (!user || !ticketsStorageKey) {
+            setPurchasedTickets([]);
+            return;
+        }
+
+        try {
+            const raw = localStorage.getItem(ticketsStorageKey);
+            if (!raw) {
+                setPurchasedTickets([]);
+                return;
+            }
+
+            const parsed = JSON.parse(raw) as StoredTicket[];
+            if (!Array.isArray(parsed)) {
+                setPurchasedTickets([]);
+                return;
+            }
+
+            const mapped: TripItem[] = parsed.map((ticket) => {
+                const status = resolveTripStatus(ticket.departureIso);
+                return {
+                    id: ticket.id,
+                    dateLabel: ticket.dateLabel,
+                    year: ticket.year,
+                    status,
+                    statusLabel: status === "upcoming" ? "Активний" : "Завершено",
+                    fromCity: ticket.fromCity,
+                    toCity: ticket.toCity,
+                    trainMeta: ticket.trainMeta,
+                    timeRange: ticket.timeRange,
+                    seatMeta: ticket.seatMeta,
+                    price: ticket.price,
+                    passengersLabel: ticket.passengersLabel,
+                };
+            });
+
+            setPurchasedTickets(mapped);
+        } catch {
+            setPurchasedTickets([]);
+        }
+    }, [user, ticketsStorageKey]);
 
     useEffect(() => {
         if (!user || !storageKey) return;
@@ -382,26 +465,31 @@ function Account() {
         navigate("/search");
     };
 
+    const allTrips = useMemo(
+        () => [...purchasedTickets, ...MOCK_TRIPS],
+        [purchasedTickets]
+    );
+
     const pastTrips = useMemo(
-        () => MOCK_TRIPS.filter((trip) => trip.status === "past"),
-        []
+        () => allTrips.filter((trip) => trip.status === "past"),
+        [allTrips]
     );
     const upcomingTrips = useMemo(
-        () => MOCK_TRIPS.filter((trip) => trip.status === "upcoming"),
-        []
+        () => allTrips.filter((trip) => trip.status === "upcoming"),
+        [allTrips]
     );
     const availableYears = useMemo(
-        () => Array.from(new Set(MOCK_TRIPS.map((trip) => trip.year))),
-        []
+        () => Array.from(new Set(allTrips.map((trip) => trip.year))).sort().reverse(),
+        [allTrips]
     );
     const uniqueCitiesCount = useMemo(() => {
         const cities = new Set<string>();
-        MOCK_TRIPS.forEach((trip) => {
+        allTrips.forEach((trip) => {
             cities.add(trip.fromCity);
             cities.add(trip.toCity);
         });
         return cities.size;
-    }, []);
+    }, [allTrips]);
 
     const visibleTrips = useMemo(() => {
         const source = tripTab === "past" ? pastTrips : upcomingTrips;
@@ -439,7 +527,7 @@ function Account() {
     const tripsSection = (
         <section className="account-trips" aria-labelledby="account-trips-title">
             <div className="account-trips-head">
-                <h2 id="account-trips-title">Мої подорожі</h2>
+                <h2 id="account-trips-title">Мої подорожі та квитки</h2>
                 <Link to="/search" className="account-trips-new">
                     <span>Знайти нову подорож</span>
                     <ArrowUpRight size={15} strokeWidth={2.2} />
@@ -451,22 +539,22 @@ function Account() {
                     <button
                         type="button"
                         role="tab"
+                        aria-selected={tripTab === "upcoming"}
+                        className={`account-trip-tab ${tripTab === "upcoming" ? "active" : ""
+                            }`}
+                        onClick={() => setTripTab("upcoming")}
+                    >
+                        Активні / Майбутні · {upcomingTrips.length}
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
                         aria-selected={tripTab === "past"}
                         className={`account-trip-tab ${tripTab === "past" ? "active" : ""
                             }`}
                         onClick={() => setTripTab("past")}
                     >
                         Минулі · {pastTrips.length}
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={tripTab === "upcoming"}
-                        className={`account-trip-tab ${tripTab === "upcoming" ? "active" : ""
-                            }`}
-                        onClick={() => setTripTab("upcoming")}
-                    >
-                        Майбутні · {upcomingTrips.length}
                     </button>
                 </div>
 
@@ -492,7 +580,7 @@ function Account() {
                     <Ticket size={24} strokeWidth={1.8} />
                     <p>
                         {tripTab === "upcoming"
-                            ? "У вас поки немає запланованих подорожей."
+                            ? "Активних квитків поки немає. Тут з’являтимуться електронні квитки з QR-кодом."
                             : "За обраним фільтром подорожей не знайдено."}
                     </p>
                     <Link to="/search" className="account-btn-primary">
@@ -531,7 +619,7 @@ function Account() {
                                 <button
                                     type="button"
                                     className="account-trip-details"
-                                    onClick={() => setActiveTab("tickets")}
+                                    onClick={() => setActiveTab("trips")}
                                 >
                                     <span>Деталі</span>
                                     <ArrowUpRight size={14} strokeWidth={2.2} />
@@ -592,16 +680,7 @@ function Account() {
                                     onClick={() => setActiveTab("trips")}
                                 >
                                     <Ticket size={17} strokeWidth={1.9} />
-                                    <span>Мої подорожі</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    className={activeTab === "tickets" ? "active" : ""}
-                                    onClick={() => setActiveTab("tickets")}
-                                >
-                                    <Ticket size={17} strokeWidth={1.9} />
-                                    <span>Квитки</span>
+                                    <span>Мої подорожі та квитки</span>
                                 </button>
 
                                 <button
@@ -871,7 +950,7 @@ function Account() {
                                         <p>З нами з березня 2024</p>
                                         <div className="account-stats">
                                             <div>
-                                                <strong>{pastTrips.length}</strong>
+                                                <strong>{allTrips.length}</strong>
                                                 <span>подорожей</span>
                                             </div>
                                             <div>
@@ -886,12 +965,13 @@ function Account() {
                                         <p>Пароль</p>
                                         <div className="account-password-row">
                                             <span className="account-password-mask">••••••••••</span>
-                                            <Link
-                                                to="/forgot-password"
+                                            <button
+                                                type="button"
                                                 className="account-inline-link"
+                                                onClick={() => setIsPasswordModalOpen(true)}
                                             >
                                                 Змінити
-                                            </Link>
+                                            </button>
                                         </div>
                                         <div className="account-verified-row">
                                             <Check size={14} strokeWidth={2.5} />
@@ -942,29 +1022,13 @@ function Account() {
                                     </div>
                                 </aside>
 
-                                {/* Секція «Мої подорожі» на ширину 2-ї та 3-ї колонок */}
+                                {/* Секція «Мої подорожі та квитки» на ширину 2-ї та 3-ї колонок */}
                                 <div className="account-span-right">{tripsSection}</div>
                             </>
                         )}
 
                         {activeTab === "trips" && (
                             <div className="account-span-right">{tripsSection}</div>
-                        )}
-
-                        {activeTab === "tickets" && (
-                            <section className="account-panel account-span-right">
-                                <h2>Квитки</h2>
-                                <p className="account-subtitle">
-                                    Тут з’являтимуться активні електронні квитки з QR-кодом.
-                                </p>
-                                <div className="account-empty-inline">
-                                    <Ticket size={28} strokeWidth={1.7} />
-                                    <p>Активних квитків поки немає.</p>
-                                    <Link to="/search" className="account-btn-primary">
-                                        Знайти квитки
-                                    </Link>
-                                </div>
-                            </section>
                         )}
 
                         {activeTab === "notifications" && (
@@ -997,6 +1061,12 @@ function Account() {
                     <CompactFooter />
                 </div>
             </main>
+
+            <ChangePasswordModal
+                isOpen={isPasswordModalOpen}
+                onClose={() => setIsPasswordModalOpen(false)}
+                forgotPasswordPath="/forgot-password"
+            />
         </>
     );
 }
