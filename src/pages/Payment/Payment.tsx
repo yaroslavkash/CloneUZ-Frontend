@@ -6,7 +6,7 @@ import { releaseSeats } from "../../api/seats";
 import { getDraftTotalPrice } from "../../api/price";
 import { getTicketDraft } from "../../api/routes";
 import type { TicketsAnswer } from "../../types/Route";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Printer, Ticket } from "lucide-react";
 import "../SeatSelection/BookingFlow.css";
 
 type Passenger = {
@@ -24,6 +24,20 @@ type LegacyPassenger = {
   lastName?: string;
   email?: string;
   phone?: string;
+};
+
+type IssuedTicket = {
+  orderNumber: string;
+  issuedAt: string;
+  fromCity: string;
+  toCity: string;
+  trainNumber: string;
+  passengers: LegacyPassenger[];
+  email: string;
+  phone: string;
+  seatLabels: string;
+  total: number;
+  draftId?: string;
 };
 
 function readSession<T>(key: string, fallback: T): T {
@@ -44,6 +58,7 @@ function Payment() {
   const [draftError, setDraftError] = useState("");
   const [ticketDraft, setTicketDraft] = useState<TicketsAnswer | null>(null);
   const [serverTotalPrice, setServerTotalPrice] = useState<number | null>(null);
+  const [issuedTicket, setIssuedTicket] = useState<IssuedTicket | null>(null);
 
   const route =
     routes.find(item => item.id === params.get("routeId")) ?? routes[0];
@@ -186,12 +201,34 @@ function Payment() {
           ? ticketDraft.price
           : route.price * Math.max(1, passengerCount);
 
+  const clearBookingSession = () => {
+    const keysToRemove = [
+      "trainroute:passenger",
+      "trainroute:passengers",
+      "trainroute:contact",
+      "trainroute:selectedSeats",
+      "trainroute:routeId",
+      "trainroute:tripId",
+      "trainroute:draftId",
+      "trainroute:customTicketId",
+      "trainroute:totalPrice",
+      "trainroute:fromLabel",
+      "trainroute:toLabel",
+      "trainroute:trainNumber",
+    ];
+    if (draftId) {
+      keysToRemove.push(`trainroute:totalPrice:${draftId}`);
+    }
+    keysToRemove.forEach(key => sessionStorage.removeItem(key));
+  };
+
   const finishDemo = async () => {
     if (finishing) return;
 
     setFinishing(true);
 
     try {
+      // TODO: замінити releaseSeats на реальний endpoint підтвердження/оплати квитка, коли він з'явиться на бекенді
       if (tripId && selectedSeats.length) {
         const groupedSeats = selectedSeats.reduce<Record<number, number[]>>(
           (groups, seat) => {
@@ -210,29 +247,105 @@ function Payment() {
           )
         );
       }
-    } finally {
-      const keysToRemove = [
-        "trainroute:passenger",
-        "trainroute:passengers",
-        "trainroute:contact",
-        "trainroute:selectedSeats",
-        "trainroute:routeId",
-        "trainroute:tripId",
-        "trainroute:draftId",
-        "trainroute:customTicketId",
-        "trainroute:totalPrice",
-        "trainroute:fromLabel",
-        "trainroute:toLabel",
-        "trainroute:trainNumber",
-      ];
-      if (draftId) {
-        keysToRemove.push(`trainroute:totalPrice:${draftId}`);
-      }
-      keysToRemove.forEach(key => sessionStorage.removeItem(key));
 
-      navigate("/");
+      const orderNumber = `TR-${Date.now().toString().slice(-8)}`;
+      const ticket: IssuedTicket = {
+        orderNumber,
+        issuedAt: new Date().toLocaleString("uk-UA"),
+        fromCity,
+        toCity,
+        trainNumber,
+        passengers: displayedPassengers,
+        email: emailValue,
+        phone: phoneValue,
+        seatLabels,
+        total,
+        draftId: draftId || undefined,
+      };
+
+      setIssuedTicket(ticket);
+      clearBookingSession();
+    } finally {
+      setFinishing(false);
     }
   };
+
+  if (issuedTicket) {
+    return (
+      <>
+        <Header />
+
+        <main className="flow-page">
+          <div className="flow-heading">
+            <span>КВИТОК СФОРМОВАНО</span>
+            <h1>Електронний квиток (демо)</h1>
+            <p>
+              Номер замовлення: <strong>{issuedTicket.orderNumber}</strong> ·{" "}
+              {issuedTicket.issuedAt}
+            </p>
+          </div>
+
+          <div className="flow-layout">
+            <section className="order-confirmation">
+              <Ticket size={34} />
+              <h2>
+                {issuedTicket.fromCity} → {issuedTicket.toCity}
+              </h2>
+              <p>Поїзд № {issuedTicket.trainNumber}</p>
+
+              {issuedTicket.passengers.map((item, index) => (
+                <div className="summary-line" key={index}>
+                  <span>Пасажир {index + 1}</span>
+                  <strong>
+                    {[item.firstName, item.lastName].filter(Boolean).join(" ")}
+                  </strong>
+                </div>
+              ))}
+
+              <div className="summary-line">
+                <span>Місця (вагон-місце)</span>
+                <strong>{issuedTicket.seatLabels}</strong>
+              </div>
+
+              <div className="summary-line">
+                <span>Email</span>
+                <strong>{issuedTicket.email}</strong>
+              </div>
+
+              <div className="summary-line">
+                <span>Телефон</span>
+                <strong>{issuedTicket.phone}</strong>
+              </div>
+
+              <div className="summary-total">
+                <span>Сума</span>
+                <strong>{issuedTicket.total} ₴</strong>
+              </div>
+
+              <div style={{ display: "flex", gap: 12, marginTop: 20 }}>
+                <button
+                  className="flow-primary"
+                  type="button"
+                  onClick={() => window.print()}
+                >
+                  <Printer size={16} />
+                  Друк / Зберегти PDF
+                </button>
+
+                <button
+                  className="flow-secondary"
+                  type="button"
+                  onClick={() => navigate("/")}
+                >
+                  На головну
+                </button>
+              </div>
+            </section>
+          </div>
+        </main>
+      </>
+    );
+  }
 
   return (
     <>

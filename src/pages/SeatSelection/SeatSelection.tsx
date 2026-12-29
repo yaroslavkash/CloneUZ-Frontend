@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Header from "../../components/Header/Header";
 import {
@@ -21,8 +21,6 @@ import {
   disconnectSeatMap,
   getSeatMapConnection,
 } from "../../services/signalr";
-
-import type { SeatsChangedEvent } from "../../services/signalr";
 import "./SeatSelection.css";
 
 type WagonType = SeatMap["wagonType"];
@@ -69,6 +67,12 @@ const getTypeLabel = (type: WagonType) => {
 const seatKey = (wagonNumber: number, seatNumber: number) =>
   `${wagonNumber}-${seatNumber}`;
 
+const wagonRequestSeqMap = new Map<number, number>();
+const wagonRefreshTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+const seqKey = (tripId: string, wagonNumber: number) =>
+  `${tripId.trim().toLowerCase()}:${wagonNumber}`;
+
 function SeatSelection() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -80,7 +84,6 @@ function SeatSelection() {
     sessionStorage.getItem("trainroute:tripId")?.trim() ||
     "";
 
-  // customTicketId і draftId — один і той самий GUID
   const draftId =
     params.get("customTicketId")?.trim() ||
     params.get("draftId")?.trim() ||
@@ -120,46 +123,111 @@ function SeatSelection() {
     sessionStorage.getItem("trainroute:trainNumber")?.trim() ||
     "—";
 
+  const totalPriceKey = draftId
+    ? `trainroute:totalPrice:${draftId}`
+    : "trainroute:totalPrice";
+
   const [seatMaps, setSeatMaps] = useState<SeatMap[]>([]);
   const [activeType, setActiveType] = useState<WagonType>("Compartment");
 
   const [selectedSeats, setSelectedSeats] = useState<SelectedSeat[]>([]);
-  const [pendingSeatKeys, setPendingSeatKeys] = useState<string[]>([]);
-  const totalPriceKey = draftId
-  ? `trainroute:totalPrice:${draftId}`
-  : "trainroute:totalPrice";
+  const selectedSeatsRef = useRef<SelectedSeat[]>([]);
 
-const [totalPrice, setTotalPrice] = useState<number>(() => {
-  if (!draftId) return 0;
-  const saved = Number(sessionStorage.getItem(totalPriceKey) || "0");
-  return Number.isFinite(saved) ? saved : 0;
-});
+  const [pendingSeatKeys, setPendingSeatKeys] = useState<string[]>([]);
+  const pendingSeatKeysRef = useRef<string[]>([]);
+
+  const [totalPrice, setTotalPrice] = useState<number>(() => {
+    if (!draftId) return 0;
+    const saved = Number(sessionStorage.getItem(totalPriceKey) || "0");
+    return Number.isFinite(saved) ? saved : 0;
+  });
+  const totalPriceRef = useRef<number>(totalPrice);
+
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const setSeatLocalStatus = (
-    wagonNumber: number,
-    seatNumber: number,
-    status: Seat["status"],
-    isMine: boolean
-  ) => {
-    setSeatMaps(current =>
-      current.map(wagon => {
-        if (wagon.wagonNumber !== wagonNumber) return wagon;
+  useEffect(() => {
+    selectedSeatsRef.current = selectedSeats;
+  }, [selectedSeats]);
 
-        const updatedSeats = wagon.seats.map(s =>
-          s.number === seatNumber ? { ...s, status, isMine } : s
+  useEffect(() => {
+    pendingSeatKeysRef.current = pendingSeatKeys;
+  }, [pendingSeatKeys]);
+
+  useEffect(() => {
+    totalPriceRef.current = totalPrice;
+  }, [totalPrice]);
+
+  const refreshWagon = useCallback(
+    async (wagonNumber: number) => {
+      if (!tripId) return;
+
+      const key = seqKey(tripId, wagonNumber);
+      const nextSeq = (wagonRequestSeqMap.get(key) ?? 0) + 1;
+      wagonRequestSeqMap.set(key, nextSeq);
+
+      try {
+        const updatedMap = await getSeatMap(tripId, wagonNumber);
+        if (wagonRequestSeqMap.get(key) !== nextSeq) return;
+
+        const availableCount = updatedMap.seats.filter(
+          (s) => s.status === "Available"
+        ).length;
+        const normalizedMap: SeatMap = {
+          ...updatedMap,
+          seats: [...updatedMap.seats],
+          availableCount,
+        };
+
+        setSelectedSeats((current) =>
+          current.filter((selected) => {
+            if (selected.wagonNumber !== wagonNumber) return true;
+            const sKey = seatKey(selected.wagonNumber, selected.seatNumber);
+            if (pendingSeatKeysRef.current.includes(sKey)) return true;
+            const updatedSeat = normalizedMap.seats.find(
+              (seat) => seat.number === selected.seatNumber
+            );
+            if (!updatedSeat) return false;
+            if (updatedSeat.status === "Available") return true;
+            return updatedSeat.status === "Reserved" && updatedSeat.isMine;
+          })
         );
 
-        const availableCount = updatedSeats.filter(
-          s => s.status === "Available"
-        ).length;
+        setSeatMaps((current) => {
+          const exists = current.some((w) => w.wagonNumber === wagonNumber);
+          if (!exists) return [...current, normalizedMap];
+          return current.map((w) =>
+            w.wagonNumber === wagonNumber ? normalizedMap : w
+          );
+        });
+      } catch (err) {
+        console.error("Не вдалося оновити карту вагона:", err);
+      }
+    },
+    [tripId]
+  );
 
-        return { ...wagon, seats: updatedSeats, availableCount };
-      })
-    );
-  };
+  const scheduleRefreshWagon = useCallback(
+    (wagonNumber: number, delayMs = 120) => {
+      if (!tripId) return;
+      const key = seqKey(tripId, wagonNumber);
+      const existing = wagonRefreshTimers.get(key);
+      if (existing) clearTimeout(existing);
+
+      const timer = setTimeout(() => {
+        wagonRefreshTimers.delete(key);
+        void refreshWagon(wagonNumber);
+      }, delayMs);
+      wagonRefreshTimers.set(key, timer);
+    },
+    [refreshWagon, tripId]
+  );
+
+  const refreshWagonRef = useRef(refreshWagon);
+  useEffect(() => {
+    refreshWagonRef.current = refreshWagon;
+  }, [refreshWagon]);
 
   useEffect(() => {
     if (!tripId) {
@@ -176,7 +244,7 @@ const [totalPrice, setTotalPrice] = useState<number>(() => {
       setError("");
 
       const results = await Promise.allSettled(
-        wagonNumbers.map(number => getSeatMap(tripId, number))
+        wagonNumbers.map((number) => getSeatMap(tripId, number))
       );
 
       if (cancelled) return;
@@ -186,13 +254,18 @@ const [totalPrice, setTotalPrice] = useState<number>(() => {
           (result): result is PromiseFulfilledResult<SeatMap> =>
             result.status === "fulfilled"
         )
-        .map(result => result.value);
+        .map((result) => ({
+          ...result.value,
+          availableCount: result.value.seats.filter(
+            (s) => s.status === "Available"
+          ).length,
+        }));
 
       setSeatMaps(loadedMaps);
 
       const initialSelected: SelectedSeat[] = [];
-      loadedMaps.forEach(wagon => {
-        wagon.seats.forEach(seat => {
+      loadedMaps.forEach((wagon) => {
+        wagon.seats.forEach((seat) => {
           if (seat.status === "Reserved" && seat.isMine) {
             initialSelected.push({
               wagonNumber: wagon.wagonNumber,
@@ -201,16 +274,12 @@ const [totalPrice, setTotalPrice] = useState<number>(() => {
           }
         });
       });
-      if (initialSelected.length > 0) {
-        setSelectedSeats(initialSelected);
-      }
+      setSelectedSeats(initialSelected);
 
       if (loadedMaps.length === 0) {
         setError("Не вдалося завантажити вагони. Перевір підключення");
       } else {
-        const firstType = loadedMaps[0].wagonType;
-        setActiveType(firstType);
-
+        setActiveType(loadedMaps[0].wagonType);
         if (loadedMaps.length !== wagonNumbers.length) {
           setError(
             "Не всі вагони вдалося завантажити. Деякі можуть бути недоступні."
@@ -232,66 +301,43 @@ const [totalPrice, setTotalPrice] = useState<number>(() => {
     if (!tripId) return;
 
     let cancelled = false;
-
     const hub = getSeatMapConnection();
+    const normalizedTripId = tripId.toLowerCase();
 
-    const refreshWagon = async (wagonNumber: number) => {
-      try {
-        const updatedMap = await getSeatMap(tripId, wagonNumber);
+    const refreshAllWagons = async () => {
+      await Promise.allSettled(
+        wagonNumbers.map((n) => refreshWagonRef.current(n))
+      );
+    };
 
-        if (cancelled) return;
+    const handleSeatsChanged = (rawEvent: unknown) => {
+      console.log("[SignalR] RAW SeatsChanged:", rawEvent);
+      const ev = (rawEvent ?? {}) as {
+        tripId?: string;
+        TripId?: string;
+        wagonNumber?: number;
+        WagonNumber?: number;
+      };
+      const eventTripId = String(ev.tripId ?? ev.TripId ?? "").toLowerCase();
+      if (eventTripId && eventTripId !== normalizedTripId) {
+        return;
+      }
 
-        setSelectedSeats(current =>
-          current.filter(selected => {
-            if (selected.wagonNumber !== wagonNumber) {
-              return true;
-            }
-
-            const key = seatKey(selected.wagonNumber, selected.seatNumber);
-            if (pendingSeatKeys.includes(key)) {
-              return true;
-            }
-
-            const updatedSeat = updatedMap.seats.find(
-              seat => seat.number === selected.seatNumber
-            );
-
-            if (!updatedSeat) return false;
-            if (updatedSeat.status === "Available") return true;
-            return updatedSeat.status === "Reserved" && updatedSeat.isMine;
-          })
-        );
-
-        setSeatMaps(current => {
-          const exists = current.some(
-            wagon => wagon.wagonNumber === wagonNumber
-          );
-
-          if (!exists) {
-            return [...current, updatedMap];
-          }
-
-          return current.map(wagon =>
-            wagon.wagonNumber === wagonNumber ? updatedMap : wagon
-          );
+      const wagonNum = Number(ev.wagonNumber ?? ev.WagonNumber ?? 0);
+      if (wagonNum > 0) {
+        scheduleRefreshWagon(wagonNum);
+      } else {
+        void refreshAllWagons().catch((err) => {
+          console.error("[SignalR] Failed to refresh all wagons:", err);
         });
-      } catch (err) {
-        console.error("Не вдалося оновити карту вагона:", err);
       }
     };
 
-    const refreshAllWagons = async () => {
-      await Promise.all(wagonNumbers.map(number => refreshWagon(number)));
-    };
-
-    const handleSeatsChanged = (event: SeatsChangedEvent) => {
-      if (event.tripId !== tripId) return;
-
-      void refreshWagon(event.wagonNumber);
-    };
-
-    const handleSeatMapsChanged = () => {
-      void refreshAllWagons();
+    const handleSeatMapsChanged = (rawEvent: unknown) => {
+      console.log("[SignalR] RAW SeatMapsChanged:", rawEvent);
+      void refreshAllWagons().catch((err) => {
+        console.error("[SignalR] Failed to refresh after SeatMapsChanged:", err);
+      });
     };
 
     hub.on("SeatsChanged", handleSeatsChanged);
@@ -301,16 +347,11 @@ const [totalPrice, setTotalPrice] = useState<number>(() => {
       try {
         for (const wagonNumber of wagonNumbers) {
           if (cancelled) return;
-
           await connectSeatMap(tripId, wagonNumber);
-
           if (cancelled) {
-            await disconnectSeatMap(tripId, wagonNumber);
             return;
           }
         }
-
-        console.log("SignalR: усі вагони підключені");
       } catch (err) {
         console.error("Помилка підключення SignalR:", err);
       }
@@ -320,28 +361,34 @@ const [totalPrice, setTotalPrice] = useState<number>(() => {
 
     return () => {
       cancelled = true;
-
       hub.off("SeatsChanged", handleSeatsChanged);
       hub.off("SeatMapsChanged", handleSeatMapsChanged);
-
+      for (const wagonNumber of wagonNumbers) {
+        const key = seqKey(tripId, wagonNumber);
+        const timer = wagonRefreshTimers.get(key);
+        if (timer) {
+          clearTimeout(timer);
+          wagonRefreshTimers.delete(key);
+        }
+      }
       void Promise.allSettled(
-        wagonNumbers.map(number => disconnectSeatMap(tripId, number))
+        wagonNumbers.map((number) => disconnectSeatMap(tripId, number))
       );
     };
-  }, [tripId, pendingSeatKeys]);
+  }, [scheduleRefreshWagon, tripId]);
 
   const visibleWagons = useMemo(
-    () => seatMaps.filter(wagon => wagon.wagonType === activeType),
+    () => seatMaps.filter((wagon) => wagon.wagonType === activeType),
     [seatMaps, activeType]
   );
 
-  const availableTypes = wagonTypes.filter(type =>
-    seatMaps.some(wagon => wagon.wagonType === type.id)
+  const availableTypes = wagonTypes.filter((type) =>
+    seatMaps.some((wagon) => wagon.wagonType === type.id)
   );
 
   const isSelected = (wagonNumber: number, seatNumber: number) =>
     selectedSeats.some(
-      seat => seat.wagonNumber === wagonNumber && seat.seatNumber === seatNumber
+      (seat) => seat.wagonNumber === wagonNumber && seat.seatNumber === seatNumber
     );
 
   const getErrorMessage = (err: unknown) => {
@@ -367,109 +414,80 @@ const [totalPrice, setTotalPrice] = useState<number>(() => {
     return err instanceof Error ? err.message : "Сталася невідома помилка.";
   };
 
-  // Спочатку резервація/зняття, потім — тотал з бекенду
-  const runSeatsThenPrice = async (
+  const syncPriceSafely = async (
     action: "hold" | "release",
-    wagonNumber: number,
-    seats: number[]
+    wagonNumber: number
   ) => {
-    if (action === "hold") {
-      const holdResult = await holdSeats(tripId, wagonNumber, seats);
+    if (!draftId || !tripId) return;
 
-      if (draftId && tripId) {
-        const serverTotalPrice = await selectWagonPrice({
-          draftId,
-          tripId,
-          wagonNumber,
-        });
-        const numericTotal = Number(serverTotalPrice);
-        if (Number.isFinite(numericTotal)) {
-          setTotalPrice(numericTotal);
-          sessionStorage.setItem("trainroute:totalPrice", String(numericTotal));
-        }
-      }
+    try {
+      const serverTotalPrice =
+        action === "hold"
+          ? await selectWagonPrice({ draftId, tripId, wagonNumber })
+          : await cancelWagonPrice({ draftId, tripId, wagonNumber });
 
-      return holdResult;
-    }
-
-    const releaseResult = await releaseSeats(tripId, wagonNumber, seats);
-
-    if (draftId && tripId) {
-      const serverTotalPrice = await cancelWagonPrice({
-        draftId,
-        tripId,
-        wagonNumber,
-      });
       const numericTotal = Number(serverTotalPrice);
       if (Number.isFinite(numericTotal)) {
         setTotalPrice(numericTotal);
         sessionStorage.setItem("trainroute:totalPrice", String(numericTotal));
+        sessionStorage.setItem(totalPriceKey, String(numericTotal));
       }
+    } catch (err) {
+      console.error("Не вдалося оновити ціну вагона:", err);
     }
-
-    return releaseResult;
   };
 
   const toggleSeat = async (wagonNumber: number, seat: Seat) => {
     if (!tripId) return;
 
-    const isForeignOccupied =
+    const isOccupied =
       seat.status === "Sold" || (seat.status === "Reserved" && !seat.isMine);
-    if (isForeignOccupied) return;
+    if (isOccupied) return;
 
     const key = seatKey(wagonNumber, seat.number);
-    if (pendingSeatKeys.includes(key)) return;
+    if (pendingSeatKeysRef.current.includes(key)) return;
 
     const alreadySelected =
       isSelected(wagonNumber, seat.number) ||
       (seat.status === "Reserved" && seat.isMine);
 
-    if (!alreadySelected && selectedSeats.length >= 4) return;
+    if (!alreadySelected && selectedSeatsRef.current.length >= 4) return;
+
+    const previousSelected = selectedSeatsRef.current;
+    const previousTotalPrice = totalPriceRef.current;
 
     setError("");
-    setPendingSeatKeys(current => [...current, key]);
+    setPendingSeatKeys((current) => [...current, key]);
 
-    if (alreadySelected) {
-      setSelectedSeats(current =>
-        current.filter(
-          item =>
-            !(item.wagonNumber === wagonNumber && item.seatNumber === seat.number)
-        )
-      );
-
-      try {
-        await runSeatsThenPrice("release", wagonNumber, [seat.number]);
-        setSeatLocalStatus(wagonNumber, seat.number, "Available", false);
-      } catch (err) {
-        setSelectedSeats(current => [
+    try {
+      if (alreadySelected) {
+        setSelectedSeats((current) =>
+          current.filter(
+            (item) =>
+              !(
+                item.wagonNumber === wagonNumber &&
+                item.seatNumber === seat.number
+              )
+          )
+        );
+        await releaseSeats(tripId, wagonNumber, [seat.number]);
+        await syncPriceSafely("release", wagonNumber);
+      } else {
+        setSelectedSeats((current) => [
           ...current,
           { wagonNumber, seatNumber: seat.number },
         ]);
-        setError(getErrorMessage(err));
-      } finally {
-        setPendingSeatKeys(current => current.filter(item => item !== key));
+        await holdSeats(tripId, wagonNumber, [seat.number]);
+        await syncPriceSafely("hold", wagonNumber);
       }
-      return;
-    }
-
-    setSelectedSeats(current => [
-      ...current,
-      { wagonNumber, seatNumber: seat.number },
-    ]);
-
-    try {
-      await runSeatsThenPrice("hold", wagonNumber, [seat.number]);
-      setSeatLocalStatus(wagonNumber, seat.number, "Reserved", true);
+      await refreshWagon(wagonNumber);
     } catch (err) {
-      setSelectedSeats(current =>
-        current.filter(
-          item =>
-            !(item.wagonNumber === wagonNumber && item.seatNumber === seat.number)
-        )
-      );
+      setSelectedSeats(previousSelected);
+      setTotalPrice(previousTotalPrice);
       setError(getErrorMessage(err));
+      await refreshWagon(wagonNumber);
     } finally {
-      setPendingSeatKeys(current => current.filter(item => item !== key));
+      setPendingSeatKeys((current) => current.filter((item) => item !== key));
     }
   };
 
@@ -501,7 +519,7 @@ const [totalPrice, setTotalPrice] = useState<number>(() => {
 
       const nextQuery = new URLSearchParams({
         tripId,
-        seats: selectedSeats.map(seat => seat.seatNumber).join(","),
+        seats: selectedSeats.map((seat) => seat.seatNumber).join(","),
         ...(draftId ? { customTicketId: draftId } : {}),
       });
 
@@ -561,9 +579,9 @@ const [totalPrice, setTotalPrice] = useState<number>(() => {
           ) : (
             <>
               <div className="wagon-type-tabs">
-                {availableTypes.map(type => {
+                {availableTypes.map((type) => {
                   const typeWagons = seatMaps.filter(
-                    wagon => wagon.wagonType === type.id
+                    (wagon) => wagon.wagonType === type.id
                   );
 
                   const available = typeWagons.reduce(
@@ -591,13 +609,13 @@ const [totalPrice, setTotalPrice] = useState<number>(() => {
 
               <div className="seat-selection-layout">
                 <section className="wagons-list">
-                  {visibleWagons.map(wagon => {
+                  {visibleWagons.map((wagon) => {
                     const selectedInWagon = selectedSeats.filter(
-                      seat => seat.wagonNumber === wagon.wagonNumber
+                      (seat) => seat.wagonNumber === wagon.wagonNumber
                     ).length;
 
                     const compartments = Array.from(
-                      new Set(wagon.seats.map(seat => seat.compartment))
+                      new Set(wagon.seats.map((seat) => seat.compartment))
                     ).sort((a, b) => a - b);
 
                     return (
@@ -617,9 +635,9 @@ const [totalPrice, setTotalPrice] = useState<number>(() => {
                               <Users size={22} />
                             </div>
 
-                            {compartments.map(compartment => {
+                            {compartments.map((compartment) => {
                               const compartmentSeats = wagon.seats
-                                .filter(seat => seat.compartment === compartment)
+                                .filter((seat) => seat.compartment === compartment)
                                 .sort((a, b) => a.y - b.y || a.x - b.x);
 
                               return (
@@ -627,7 +645,7 @@ const [totalPrice, setTotalPrice] = useState<number>(() => {
                                   className="wagon-compartment"
                                   key={compartment}
                                 >
-                                  {compartmentSeats.map(seat => {
+                                  {compartmentSeats.map((seat) => {
                                     const selected =
                                       isSelected(wagon.wagonNumber, seat.number) ||
                                       (seat.status === "Reserved" && seat.isMine);
@@ -648,10 +666,7 @@ const [totalPrice, setTotalPrice] = useState<number>(() => {
                                           (!selected && selectedSeats.length >= 4)
                                         }
                                         onClick={() =>
-                                          void toggleSeat(
-                                            wagon.wagonNumber,
-                                            seat
-                                          )
+                                          void toggleSeat(wagon.wagonNumber, seat)
                                         }
                                         style={
                                           wagon.wagonType === "Platzkart"
@@ -678,17 +693,11 @@ const [totalPrice, setTotalPrice] = useState<number>(() => {
                                               : "available"
                                         }`}
                                         title={
-                                          seat.status === "Sold"
-                                            ? "Продане місце"
-                                            : seat.status === "Reserved" && !seat.isMine
-                                              ? "Зарезервоване місце"
-                                              : selected
-                                                ? "Зняти вибір"
-                                                : `Місце ${seat.number} — ${
-                                                    seat.berth === "Lower"
-                                                      ? "нижнє"
-                                                      : "верхнє"
-                                                  }`
+                                          occupied
+                                            ? "Куплене місце"
+                                            : selected
+                                              ? "Зняти вибір"
+                                              : `Вільне місце ${seat.number}`
                                         }
                                         aria-label={`Вагон ${wagon.wagonNumber}, місце ${seat.number}`}
                                       >
@@ -704,12 +713,12 @@ const [totalPrice, setTotalPrice] = useState<number>(() => {
 
                         <div className="seat-floor-labels">
                           <span>
-                            <i className="upper-indicator" />
-                            Верхні місця
+                            <i className="purchased-indicator" />
+                            Куплені місця
                           </span>
                           <span>
-                            <i className="lower-indicator" />
-                            Нижні місця
+                            <i className="available-indicator" />
+                            Вільні місця
                           </span>
                           <span>
                             <Armchair size={13} />
@@ -758,7 +767,7 @@ const [totalPrice, setTotalPrice] = useState<number>(() => {
                       <strong>
                         {selectedSeats.length
                           ? selectedSeats
-                              .map(seat => `${seat.wagonNumber}-${seat.seatNumber}`)
+                              .map((seat) => `${seat.wagonNumber}-${seat.seatNumber}`)
                               .join(", ")
                           : "—"}
                       </strong>
